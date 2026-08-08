@@ -12,6 +12,7 @@ import org.hibernate.annotations.ManyToAny;
 
 
 @Entity
+@Table(name = "users")
 @Getter
 @Setter
 @NoArgsConstructor
