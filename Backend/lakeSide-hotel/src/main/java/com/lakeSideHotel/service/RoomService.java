@@ -2,14 +2,10 @@ package com.lakeSideHotel.service;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.sql.Blob;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-
-import javax.sql.rowset.serial.SerialBlob;
-import javax.sql.rowset.serial.SerialException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -35,8 +31,7 @@ public class RoomService implements IRoomService {
         room.setRoomPrice(roomPrice);
         if (!file.isEmpty()){
             byte[] photoBytes = file.getBytes();
-            Blob photoBlob = new SerialBlob(photoBytes);
-            room.setPhoto(photoBlob);
+            room.setPhoto(photoBytes);
         }
         return roomRepository.save(room);
     }
@@ -57,11 +52,7 @@ public class RoomService implements IRoomService {
         if(theRoom.isEmpty()){
             throw new ResourceNotFoundException("Sorry, Room not found!");
         }
-        Blob photoBlob = theRoom.get().getPhoto();
-        if(photoBlob != null){
-            return photoBlob.getBytes(1, (int) photoBlob.length());
-        }
-        return null;
+        return theRoom.get().getPhoto();
     }
 
     @Override
@@ -78,11 +69,7 @@ public class RoomService implements IRoomService {
         if (roomType != null) room.setRoomType(roomType);
         if (roomPrice != null) room.setRoomPrice(roomPrice);
         if (photoBytes != null && photoBytes.length > 0) {
-            try {
-                room.setPhoto(new SerialBlob(photoBytes));
-            } catch (SQLException ex) {
-                throw new InternalServerException("Fail updating room");
-            }
+            room.setPhoto(photoBytes);
         }
        return roomRepository.save(room);
     }

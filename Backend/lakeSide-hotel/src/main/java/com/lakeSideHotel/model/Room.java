@@ -1,7 +1,6 @@
 package com.lakeSideHotel.model;
 
 import java.math.BigDecimal;
-import java.sql.Blob;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,7 +30,7 @@ public class Room {
     private BigDecimal roomPrice;
     private boolean isBooked = false;
     @Lob
-    private Blob photo;
+    private byte[] photo;
 
     @OneToMany(mappedBy="room", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<BookedRoom> bookings;
