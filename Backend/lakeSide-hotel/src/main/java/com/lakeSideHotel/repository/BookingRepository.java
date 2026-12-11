@@ -7,19 +7,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.lakeSideHotel.model.BookedRoom;
 
-public interface BookingRepository  extends JpaRepository<BookedRoom, Long>{
+public interface BookingRepository extends JpaRepository<BookedRoom, Long> {
 
-	void deleteById(Long bookingId);
-	
-	
-	 Optional<BookedRoom> findByBookingConfirmationCode(String confirmationCode);
+    Optional<BookedRoom> findByBookingConfirmationCode(String confirmationCode);
 
+    List<BookedRoom> findByRoomId(Long roomId);
 
-	List<BookedRoom> findAll();
+    List<BookedRoom> findByGuestEmail(String email);
 
-	List<BookedRoom> findByRoomId(Long roomId);
-
-
-	List<BookedRoom> findByGuestEmail(String email);
-
+    List<BookedRoom> findByGuestEmailIgnoreCase(String email);
 }

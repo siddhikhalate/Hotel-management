@@ -10,17 +10,15 @@ import com.lakeSideHotel.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
-
 @Service
 @RequiredArgsConstructor
-public class HotelUserDetailsService implements UserDetailsService  {
-	 private final UserRepository userRepository;
+public class HotelUserDetailsService implements UserDetailsService {
+    private final UserRepository userRepository;
 
-	@Override
-	public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-		  User user = userRepository.findByEmail(email)
-	                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-	        return HotelUserDetails.buildUserDetails(user);
-	}
-
+    @Override
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        User user = userRepository.findByEmailIgnoreCase(email.trim())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        return HotelUserDetails.buildUserDetails(user);
+    }
 }
