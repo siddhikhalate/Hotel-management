@@ -1,31 +1,21 @@
-import React, {useState, useEffect} from "react"
+import React, { useState } from "react"
 import moment from "moment"
 import { Button } from "react-bootstrap"
-import { useNavigate } from "react-router-dom"
-
 
 const BookingSummary = ({ booking, payment, isFormValid, onConfirm }) => {
-	const checkInDate = moment(booking.checkInDate)
-	const checkOutDate = moment(booking.checkOutDate)
+	const checkInDate = moment(booking.checkInDate, "YYYY-MM-DD", true)
+	const checkOutDate = moment(booking.checkOutDate, "YYYY-MM-DD", true)
 	const numberOfDays = checkOutDate.diff(checkInDate, "days")
-	const [isBookingConfirmed, setIsBookingConfirmed] = useState(false)
 	const [isProcessingPayment, setIsProcessingPayment] = useState(false)
-	const navigate = useNavigate()
 
-	const handleConfirmBooking = () => {
+	const handleConfirmBooking = async () => {
 		setIsProcessingPayment(true)
-		setTimeout(() => {
+		try {
+			await onConfirm()
+		} finally {
 			setIsProcessingPayment(false)
-			setIsBookingConfirmed(true)
-			onConfirm()
-		}, 3000)
-	}
-
-	useEffect(() => {
-		if (isBookingConfirmed) {
-			navigate("/booking-success")
 		}
-	}, [isBookingConfirmed, navigate])
+	}
 
 	return (
 		<div className="row">
@@ -39,23 +29,23 @@ const BookingSummary = ({ booking, payment, isFormValid, onConfirm }) => {
 					Email: <strong>{booking.guestEmail}</strong>
 				</p>
 				<p>
-					Check-in Date: <strong>{moment(booking.checkInDate).format("MMM Do YYYY")}</strong>
+					Check-in Date: <strong>{checkInDate.format("MMM Do YYYY")}</strong>
 				</p>
 				<p>
-					Check-out Date: <strong>{moment(booking.checkOutDate).format("MMM Do YYYY")}</strong>
+					Check-out Date: <strong>{checkOutDate.format("MMM Do YYYY")}</strong>
 				</p>
 				<p>
 					Number of Days Booked: <strong>{numberOfDays}</strong>
 				</p>
 
 				<div>
-					<h5 className="hotel-color">Number of Guest</h5>
+					<h5 className="hotel-color">Number of Guests</h5>
 					<strong>
-						Adult{booking.numOfAdults > 1 ? "s" : ""} : {booking.numOfAdults}
+						Adult{Number(booking.numOfAdults) > 1 ? "s" : ""} : {booking.numOfAdults}
 					</strong>
-					<strong>
-						<p>Children : {booking.numOfChildren}</p>
-					</strong>
+					<p>
+						<strong>Children : {booking.numOfChildren || 0}</strong>
+					</p>
 				</div>
 
 				{payment > 0 ? (
@@ -64,27 +54,24 @@ const BookingSummary = ({ booking, payment, isFormValid, onConfirm }) => {
 							Total payment: <strong>${payment}</strong>
 						</p>
 
-						{isFormValid && !isBookingConfirmed ? (
-							<Button variant="success" onClick={handleConfirmBooking}>
+						{isFormValid && (
+							<Button
+								variant="success"
+								disabled={isProcessingPayment}
+								onClick={handleConfirmBooking}>
 								{isProcessingPayment ? (
 									<>
 										<span
-											className="spinner-border spinner-border-sm mr-2"
+											className="spinner-border spinner-border-sm me-2"
 											role="status"
 											aria-hidden="true"></span>
-										Booking Confirmed, redirecting to payment...
+										Processing booking...
 									</>
 								) : (
 									"Confirm Booking & proceed to payment"
 								)}
 							</Button>
-						) : isBookingConfirmed ? (
-							<div className="d-flex justify-content-center align-items-center">
-								<div className="spinner-border text-primary" role="status">
-									<span className="sr-only">Loading...</span>
-								</div>
-							</div>
-						) : null}
+						)}
 					</>
 				) : (
 					<p className="text-danger">Check-out date must be after check-in date.</p>

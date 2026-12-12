@@ -7,6 +7,8 @@ import com.lakeSideHotel.request.BookingRequest;
 
 public interface IBookingService {
 
+    List<BookedRoom> getAllBookingsByRoomId(Long roomId);
+
     void cancelBooking(Long bookingId, String authenticatedEmail, boolean isAdmin);
 
     String saveBooking(Long roomId, BookingRequest bookingRequest, String authenticatedEmail, boolean isAdmin);

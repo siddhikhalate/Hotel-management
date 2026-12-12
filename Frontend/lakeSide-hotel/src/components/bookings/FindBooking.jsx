@@ -1,47 +1,26 @@
-import React, {useState } from "react"
+import React, { useState } from "react"
 import moment from "moment"
-import {cancelBooking, getBookingByConfirmationCode} from "../utils/ApiFuntions"
+import { cancelBooking, getBookingByConfirmationCode } from "../utils/ApiFuntions"
 
-// import { cancelBooking,getBookingByConfirmationCode } from "../utils/ApiFunctions"
-
-
-// import {cancelBooking, getBookingByConfirmationCode } from "../utils/ApiFunctions"
-
-// import React, { useState } from "react"
-// import moment from "moment"
+const emptyBookingInfo = {
+	id: "",
+	bookingConfirmationCode: "",
+	room: { id: "", roomType: "" },
+	checkInDate: "",
+	checkOutDate: "",
+	guestFullName: "",
+	guestEmail: "",
+	numOfAdults: "",
+	numOfChildren: "",
+	totalNumOfGuest: ""
+}
 
 const FindBooking = () => {
 	const [confirmationCode, setConfirmationCode] = useState("")
 	const [error, setError] = useState(null)
 	const [successMessage, setSuccessMessage] = useState("")
 	const [isLoading, setIsLoading] = useState(false)
-	const [bookingInfo, setBookingInfo] = useState({
-		id: "",
-		bookingConfirmationCode: "",
-		room: { id: "", roomType: "" },
-		roomNumber: "",
-		checkInDate: "",
-		checkOutDate: "",
-		guestFullName: "",
-		guestEmail: "",
-		numOfAdults: "",
-		numOfChildren: "",
-		totalNumOfGuest: ""
-	})
-
-	const emptyBookingInfo = {
-		id: "",
-		bookingConfirmationCode: "",
-		room: { id: "", roomType: "" },
-		roomNumber: "",
-		checkInDate: "",
-		checkOutDate: "",
-		guestFullName: "",
-		guestEmail: "",
-		numOfAdults: "",
-		numOfChildren: "",
-		totalNumOfGuest: ""
-	}
+	const [bookingInfo, setBookingInfo] = useState(emptyBookingInfo)
 	const [isDeleted, setIsDeleted] = useState(false)
 
 	const handleInputChange = (event) => {
@@ -50,39 +29,40 @@ const FindBooking = () => {
 
 	const handleFormSubmit = async (event) => {
 		event.preventDefault()
+		if (!confirmationCode.trim()) {
+			setError("Please enter a confirmation code.")
+			return
+		}
 		setIsLoading(true)
+		setError(null)
 
 		try {
 			const data = await getBookingByConfirmationCode(confirmationCode)
 			setBookingInfo(data)
 			setError(null)
-		} catch (error) {
+		} catch (err) {
 			setBookingInfo(emptyBookingInfo)
-			if (error.response && error.response.status === 404) {
-				setError(error.response.data.message)
-			} else {
-				setError(error.message)
-			}
+			setError(err.message)
+		} finally {
+			setIsLoading(false)
 		}
-
-		setTimeout(() => setIsLoading(false), 2000)
 	}
 
 	const handleBookingCancellation = async (bookingId) => {
 		try {
-			await cancelBooking(bookingInfo.id)
+			await cancelBooking(bookingId)
 			setIsDeleted(true)
 			setSuccessMessage("Booking has been cancelled successfully!")
 			setBookingInfo(emptyBookingInfo)
 			setConfirmationCode("")
 			setError(null)
-		} catch (error) {
-			setError(error.message)
+		} catch (err) {
+			setError(err.message)
 		}
 		setTimeout(() => {
 			setSuccessMessage("")
 			setIsDeleted(false)
-		}, 2000)
+		}, 3000)
 	}
 
 	return (
@@ -115,15 +95,15 @@ const FindBooking = () => {
 					<div className="col-md-6 mt-4 mb-5">
 						<h3>Booking Information</h3>
 						<p className="text-success">Confirmation Code: {bookingInfo.bookingConfirmationCode}</p>
-						<p>Room Number: {bookingInfo.room.id}</p>
-						<p>Room Type: {bookingInfo.room.roomType}</p>
+						<p>Room Number: {bookingInfo.room?.id}</p>
+						<p>Room Type: {bookingInfo.room?.roomType}</p>
 						<p>
 							Check-in Date:{" "}
-							{moment(bookingInfo.checkInDate).subtract(1, "month").format("MMM Do, YYYY")}
+							{moment(bookingInfo.checkInDate, "YYYY-MM-DD").format("MMM Do, YYYY")}
 						</p>
 						<p>
 							Check-out Date:{" "}
-							{moment(bookingInfo.checkInDate).subtract(1, "month").format("MMM Do, YYYY")}
+							{moment(bookingInfo.checkOutDate, "YYYY-MM-DD").format("MMM Do, YYYY")}
 						</p>
 						<p>Full Name: {bookingInfo.guestFullName}</p>
 						<p>Email Address: {bookingInfo.guestEmail}</p>
@@ -140,7 +120,7 @@ const FindBooking = () => {
 						)}
 					</div>
 				) : (
-					<div>find booking...</div>
+					<div>Enter your confirmation code above to look up a booking.</div>
 				)}
 
 				{isDeleted && <div className="alert alert-success mt-3 fade show">{successMessage}</div>}

@@ -3,7 +3,6 @@ package com.lakeSideHotel.controller;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -16,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.lakeSideHotel.exception.InvalidBookingRequestException;
 import com.lakeSideHotel.exception.ResourceNotFoundException;
 import com.lakeSideHotel.model.BookedRoom;
 import com.lakeSideHotel.model.Room;
@@ -50,37 +48,29 @@ public class BookingController {
 
     @PostMapping("/room/{roomId}/booking")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<?> saveBooking(
+    public ResponseEntity<String> saveBooking(
             @PathVariable Long roomId,
             @Valid @RequestBody BookingRequest bookingRequest,
             Authentication authentication) {
-        try {
-            String confirmationCode = bookingService.saveBooking(
-                    roomId,
-                    bookingRequest,
-                    authentication.getName(),
-                    isAdmin(authentication));
-            return ResponseEntity.ok(
-                    "Room booked successfully, Your booking confirmation code is :" + confirmationCode);
-        } catch (InvalidBookingRequestException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        String confirmationCode = bookingService.saveBooking(
+                roomId,
+                bookingRequest,
+                authentication.getName(),
+                isAdmin(authentication));
+        return ResponseEntity.ok(
+                "Room booked successfully, Your booking confirmation code is :" + confirmationCode);
     }
 
     @GetMapping("/confirmation/{confirmationCode}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<?> getBookingByConfirmationCode(
+    public ResponseEntity<BookingResponse> getBookingByConfirmationCode(
             @PathVariable String confirmationCode,
             Authentication authentication) {
-        try {
-            BookedRoom booking = bookingService.findByBookingConfirmationCode(
-                    confirmationCode,
-                    authentication.getName(),
-                    isAdmin(authentication));
-            return ResponseEntity.ok(getBookingResponse(booking));
-        } catch (ResourceNotFoundException ex) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
-        }
+        BookedRoom booking = bookingService.findByBookingConfirmationCode(
+                confirmationCode,
+                authentication.getName(),
+                isAdmin(authentication));
+        return ResponseEntity.ok(getBookingResponse(booking));
     }
 
     @GetMapping("/user/{email}/bookings")

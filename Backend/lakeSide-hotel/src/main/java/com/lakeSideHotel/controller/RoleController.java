@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.lakeSideHotel.exception.RoleAlreadyExistException;
 import com.lakeSideHotel.model.Role;
 import com.lakeSideHotel.model.User;
 import com.lakeSideHotel.request.RoleRequest;
@@ -45,12 +44,8 @@ public class RoleController {
 
     @PostMapping("/create-new-role")
     public ResponseEntity<String> createRole(@Valid @RequestBody RoleRequest roleRequest) {
-        try {
-            roleService.createRole(new Role(roleRequest.getName()));
-            return ResponseEntity.status(HttpStatus.CREATED).body("New role created successfully!");
-        } catch (RoleAlreadyExistException re) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(re.getMessage());
-        }
+        roleService.createRole(new Role(roleRequest.getName()));
+        return ResponseEntity.status(HttpStatus.CREATED).body("New role created successfully!");
     }
 
     @DeleteMapping("/delete/{roleId}")

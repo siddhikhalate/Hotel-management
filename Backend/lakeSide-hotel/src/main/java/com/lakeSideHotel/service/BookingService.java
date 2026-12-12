@@ -1,5 +1,6 @@
 package com.lakeSideHotel.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.security.access.AccessDeniedException;
@@ -12,6 +13,7 @@ import com.lakeSideHotel.exception.ResourceNotFoundException;
 import com.lakeSideHotel.model.BookedRoom;
 import com.lakeSideHotel.model.Room;
 import com.lakeSideHotel.repository.BookingRepository;
+import com.lakeSideHotel.repository.RoomRepository;
 import com.lakeSideHotel.request.BookingRequest;
 
 import lombok.RequiredArgsConstructor;
@@ -20,9 +22,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class BookingService implements IBookingService {
 
-    private final BookingRepository bookingRepository;
-    private final IRoomService roomService;
+    private static final int MAX_GUESTS_PER_BOOKING = 12;
 
+    private final BookingRepository bookingRepository;
+    private final RoomRepository roomRepository;
+
+    @Override
     public List<BookedRoom> getAllBookingsByRoomId(Long roomId) {
         return bookingRepository.findByRoomId(roomId);
     }
@@ -37,15 +42,20 @@ public class BookingService implements IBookingService {
             throw new AccessDeniedException("You are not authorized to cancel this booking");
         }
 
+        Room room = booking.getRoom();
+        if (room != null) {
+            room.getBookings().remove(booking);
+            if (room.getBookings().isEmpty()) {
+                room.setBooked(false);
+            }
+        }
         bookingRepository.delete(booking);
     }
 
     @Override
     @Transactional
     public String saveBooking(Long roomId, BookingRequest bookingRequest, String authenticatedEmail, boolean isAdmin) {
-        if (bookingRequest.getCheckOutDate().isBefore(bookingRequest.getCheckInDate())) {
-            throw new InvalidBookingRequestException("Check-in date must come before check-out date");
-        }
+        validateBookingRequest(bookingRequest);
 
         String requestedEmail = bookingRequest.getGuestEmail();
         String effectiveEmail;
@@ -58,8 +68,14 @@ public class BookingService implements IBookingService {
             }
         }
 
-        Room room = roomService.getRoomById(roomId)
+        // Acquire a row-level lock on the room to serialize concurrent booking attempts
+        Room room = roomRepository.findByIdWithLock(roomId)
                 .orElseThrow(() -> new ResourceNotFoundException("Room not found with id: " + roomId));
+
+        boolean hasOverlapInDb = bookingRepository.existsOverlappingBooking(
+                roomId,
+                bookingRequest.getCheckInDate(),
+                bookingRequest.getCheckOutDate());
 
         BookedRoom bookedRoom = new BookedRoom();
         bookedRoom.setCheckInDate(bookingRequest.getCheckInDate());
@@ -69,21 +85,19 @@ public class BookingService implements IBookingService {
         bookedRoom.setNumOfAdults(bookingRequest.getNumOfAdults());
         bookedRoom.setNumOfChildren(bookingRequest.getNumOfChildren());
 
-        List<BookedRoom> existingBookings = room.getBookings();
-        boolean roomIsAvailable = roomIsAvailable(bookedRoom, existingBookings);
-        if (roomIsAvailable) {
-            room.addBooking(bookedRoom);
-            bookingRepository.save(bookedRoom);
-        } else {
-            throw new InvalidBookingRequestException("Sorry, This room is not available for the selected dates;");
+        if (hasOverlapInDb || !isRoomAvailable(bookedRoom, room.getBookings())) {
+            throw new InvalidBookingRequestException("Sorry, this room is not available for the selected dates.");
         }
+
+        room.addBooking(bookedRoom);
+        bookingRepository.save(bookedRoom);
         return bookedRoom.getBookingConfirmationCode();
     }
 
     @Override
     public BookedRoom findByBookingConfirmationCode(String confirmationCode, String authenticatedEmail, boolean isAdmin) {
-        BookedRoom booking = bookingRepository.findByBookingConfirmationCode(confirmationCode)
-                .orElseThrow(() -> new ResourceNotFoundException("No booking found with booking code :" + confirmationCode));
+        BookedRoom booking = bookingRepository.findByBookingConfirmationCode(confirmationCode.trim())
+                .orElseThrow(() -> new ResourceNotFoundException("No booking found with booking code: " + confirmationCode));
 
         if (!isAdmin && !booking.getGuestEmail().equalsIgnoreCase(authenticatedEmail)) {
             throw new AccessDeniedException("You are not authorized to view this booking");
@@ -101,21 +115,35 @@ public class BookingService implements IBookingService {
         return bookingRepository.findAll();
     }
 
-    private boolean roomIsAvailable(BookedRoom bookingRequest, List<BookedRoom> existingBookings) {
+    private void validateBookingRequest(BookingRequest bookingRequest) {
+        LocalDate checkInDate = bookingRequest.getCheckInDate();
+        LocalDate checkOutDate = bookingRequest.getCheckOutDate();
+        if (checkInDate == null || checkOutDate == null) {
+            throw new InvalidBookingRequestException("Check-in and check-out dates are required");
+        }
+        if (checkInDate.isBefore(LocalDate.now())) {
+            throw new InvalidBookingRequestException("Check-in date cannot be in the past");
+        }
+        if (!checkOutDate.isAfter(checkInDate)) {
+            throw new InvalidBookingRequestException("Check-out date must be after check-in date");
+        }
+        if (bookingRequest.getNumOfAdults() < 1) {
+            throw new InvalidBookingRequestException("At least 1 adult is required");
+        }
+        if (bookingRequest.getNumOfChildren() < 0) {
+            throw new InvalidBookingRequestException("Number of children cannot be negative");
+        }
+        int totalGuests = bookingRequest.getNumOfAdults() + bookingRequest.getNumOfChildren();
+        if (totalGuests > MAX_GUESTS_PER_BOOKING) {
+            throw new InvalidBookingRequestException(
+                    "Total guests cannot exceed " + MAX_GUESTS_PER_BOOKING + " per booking");
+        }
+    }
+
+    private boolean isRoomAvailable(BookedRoom bookingRequest, List<BookedRoom> existingBookings) {
         return existingBookings.stream()
-                .noneMatch(existingBooking ->
-                        bookingRequest.getCheckInDate().equals(existingBooking.getCheckInDate())
-                                || bookingRequest.getCheckOutDate().isBefore(existingBooking.getCheckOutDate())
-                                || (bookingRequest.getCheckInDate().isAfter(existingBooking.getCheckInDate())
-                                && bookingRequest.getCheckInDate().isBefore(existingBooking.getCheckOutDate()))
-                                || (bookingRequest.getCheckInDate().isBefore(existingBooking.getCheckInDate())
-                                && bookingRequest.getCheckOutDate().equals(existingBooking.getCheckOutDate()))
-                                || (bookingRequest.getCheckInDate().isBefore(existingBooking.getCheckInDate())
-                                && bookingRequest.getCheckOutDate().isAfter(existingBooking.getCheckOutDate()))
-                                || (bookingRequest.getCheckInDate().equals(existingBooking.getCheckOutDate())
-                                && bookingRequest.getCheckOutDate().equals(existingBooking.getCheckInDate()))
-                                || (bookingRequest.getCheckInDate().equals(existingBooking.getCheckOutDate())
-                                && bookingRequest.getCheckOutDate().equals(bookingRequest.getCheckInDate()))
-                );
+                .noneMatch(existing ->
+                        bookingRequest.getCheckInDate().isBefore(existing.getCheckOutDate())
+                                && bookingRequest.getCheckOutDate().isAfter(existing.getCheckInDate()));
     }
 }

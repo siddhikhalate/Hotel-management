@@ -15,42 +15,51 @@ const RoomSearch = () => {
 	const [errorMessage, setErrorMessage] = useState("")
 	const [availableRooms, setAvailableRooms] = useState([])
 	const [isLoading, setIsLoading] = useState(false)
+	const [hasSearched, setHasSearched] = useState(false)
 
-	const handleSearch = (e) => {
+	const handleSearch = async (e) => {
 		e.preventDefault()
-		const checkInMoment = moment(searchQuery.checkInDate)
-		const checkOutMoment = moment(searchQuery.checkOutDate)
+		const checkInMoment = moment(searchQuery.checkInDate, "YYYY-MM-DD", true)
+		const checkOutMoment = moment(searchQuery.checkOutDate, "YYYY-MM-DD", true)
+
 		if (!checkInMoment.isValid() || !checkOutMoment.isValid()) {
-			setErrorMessage("Please enter valid dates")
+			setErrorMessage("Please enter valid check-in and check-out dates.")
 			return
 		}
-		if (!checkOutMoment.isSameOrAfter(checkInMoment)) {
-			setErrorMessage("Check-out date must be after check-in date")
+		if (checkInMoment.isBefore(moment().startOf("day"))) {
+			setErrorMessage("Check-in date cannot be in the past.")
 			return
 		}
+		if (!checkOutMoment.isAfter(checkInMoment)) {
+			setErrorMessage("Check-out date must be after check-in date.")
+			return
+		}
+
+		setErrorMessage("")
 		setIsLoading(true)
-		getAvailableRooms(searchQuery.checkInDate, searchQuery.checkOutDate, searchQuery.roomType)
-			.then((response) => {
-				setAvailableRooms(response.data)
-				setTimeout(() => setIsLoading(false), 2000)
-			})
-			.catch((error) => {
-				console.log(error)
-			})
-			.finally(() => {
-				setIsLoading(false)
-			})
+		setHasSearched(true)
+
+		try {
+			const response = await getAvailableRooms(
+				searchQuery.checkInDate,
+				searchQuery.checkOutDate,
+				searchQuery.roomType
+			)
+			setAvailableRooms(Array.isArray(response.data) ? response.data : [])
+		} catch (error) {
+			setAvailableRooms([])
+			setErrorMessage(error.message || "Error searching for available rooms.")
+		} finally {
+			setIsLoading(false)
+		}
 	}
 
 	const handleInputChange = (e) => {
 		const { name, value } = e.target
-		setSearchQuery({ ...searchQuery, [name]: value })
-		const checkInDate = moment(searchQuery.checkInDate)
-		const checkOutDate = moment(searchQuery.checkOutDate)
-		if (checkInDate.isValid() && checkOutDate.isValid()) {
-			setErrorMessage("")
-		}
+		setSearchQuery((prev) => ({ ...prev, [name]: value }))
+		setErrorMessage("")
 	}
+
 	const handleClearSearch = () => {
 		setSearchQuery({
 			checkInDate: "",
@@ -58,6 +67,8 @@ const RoomSearch = () => {
 			roomType: ""
 		})
 		setAvailableRooms([])
+		setHasSearched(false)
+		setErrorMessage("")
 	}
 
 	return (
@@ -85,7 +96,7 @@ const RoomSearch = () => {
 									name="checkOutDate"
 									value={searchQuery.checkOutDate}
 									onChange={handleInputChange}
-									min={moment().format("YYYY-MM-DD")}
+									min={searchQuery.checkInDate || moment().format("YYYY-MM-DD")}
 								/>
 							</Form.Group>
 						</Col>
@@ -97,7 +108,7 @@ const RoomSearch = () => {
 										handleRoomInputChange={handleInputChange}
 										newRoom={searchQuery}
 									/>
-									<Button variant="secondary" type="submit" className="ml-2">
+									<Button variant="secondary" type="submit" className="ms-2">
 										Search
 									</Button>
 								</div>
@@ -107,13 +118,13 @@ const RoomSearch = () => {
 				</Form>
 
 				{isLoading ? (
-					<p className="mt-4">Finding availble rooms....</p>
-				) : availableRooms ? (
-					<RoomSearchResults results={availableRooms} onClearSearch={handleClearSearch} />
-				) : (
+					<p className="mt-4">Finding available rooms...</p>
+				) : hasSearched && availableRooms.length === 0 && !errorMessage ? (
 					<p className="mt-4">No rooms available for the selected dates and room type.</p>
-				)}
-				{errorMessage && <p className="text-danger">{errorMessage}</p>}
+				) : availableRooms.length > 0 ? (
+					<RoomSearchResults results={availableRooms} onClearSearch={handleClearSearch} />
+				) : null}
+				{errorMessage && <p className="text-danger mt-3">{errorMessage}</p>}
 			</Container>
 		</>
 	)
