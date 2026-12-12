@@ -18,6 +18,8 @@ import jakarta.persistence.LockModeType;
 
 public interface RoomRepository extends JpaRepository<Room, Long> {
 
+    boolean existsByTitleIgnoreCase(String title);
+
     @Query("SELECT DISTINCT r.roomType FROM Room r ORDER BY r.roomType")
     List<String> findDistinctRoomTypes();
 

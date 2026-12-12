@@ -144,6 +144,7 @@ const Profile = () => {
 							<h4 className="card-title text-center">Booking History</h4>
 
 							{bookings.length > 0 ? (
+								<div className="table-responsive">
 								<table className="table table-bordered table-hover shadow">
 									<thead>
 										<tr>
@@ -174,6 +175,7 @@ const Profile = () => {
 										))}
 									</tbody>
 								</table>
+								</div>
 							) : (
 								<p>You have not made any bookings yet.</p>
 							)}

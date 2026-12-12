@@ -1,8 +1,9 @@
 import React, { useState } from "react"
 import moment from "moment"
 import { Button } from "react-bootstrap"
+import { formatINR } from "../../data/roomImages"
 
-const BookingSummary = ({ booking, payment, isFormValid, onConfirm }) => {
+const BookingSummary = ({ booking, payment, estimate = null, isFormValid, onConfirm }) => {
 	const checkInDate = moment(booking.checkInDate, "YYYY-MM-DD", true)
 	const checkOutDate = moment(booking.checkOutDate, "YYYY-MM-DD", true)
 	const numberOfDays = checkOutDate.diff(checkInDate, "days")
@@ -17,66 +18,99 @@ const BookingSummary = ({ booking, payment, isFormValid, onConfirm }) => {
 		}
 	}
 
+	const subtotal = estimate ? estimate.subtotal : payment
+	const gstAmount = estimate ? estimate.gstAmount : 0
+	const gstRatePercent = estimate ? estimate.gstRatePercent : 0
+	const totalAmount = estimate ? estimate.total : payment
+
 	return (
-		<div className="row">
-			<div className="col-md-6"></div>
-			<div className="card card-body mt-5">
-				<h4 className="card-title hotel-color">Reservation Summary</h4>
-				<p>
-					Name: <strong>{booking.guestFullName}</strong>
-				</p>
-				<p>
-					Email: <strong>{booking.guestEmail}</strong>
-				</p>
-				<p>
-					Check-in Date: <strong>{checkInDate.format("MMM Do YYYY")}</strong>
-				</p>
-				<p>
-					Check-out Date: <strong>{checkOutDate.format("MMM Do YYYY")}</strong>
-				</p>
-				<p>
-					Number of Days Booked: <strong>{numberOfDays}</strong>
-				</p>
+		<div className="luxury-card p-4">
+			<span className="section-eyebrow">Step 2 of 2</span>
+			<h4 className="font-display mb-3">Reservation Summary</h4>
 
+			<div className="d-flex flex-column gap-2 small mb-3">
 				<div>
-					<h5 className="hotel-color">Number of Guests</h5>
-					<strong>
-						Adult{Number(booking.numOfAdults) > 1 ? "s" : ""} : {booking.numOfAdults}
-					</strong>
-					<p>
-						<strong>Children : {booking.numOfChildren || 0}</strong>
-					</p>
+					<span className="text-muted">Guest:</span>{" "}
+					<strong>{booking.guestFullName}</strong>
 				</div>
-
-				{payment > 0 ? (
-					<>
-						<p>
-							Total payment: <strong>${payment}</strong>
-						</p>
-
-						{isFormValid && (
-							<Button
-								variant="success"
-								disabled={isProcessingPayment}
-								onClick={handleConfirmBooking}>
-								{isProcessingPayment ? (
-									<>
-										<span
-											className="spinner-border spinner-border-sm me-2"
-											role="status"
-											aria-hidden="true"></span>
-										Processing booking...
-									</>
-								) : (
-									"Confirm Booking & proceed to payment"
-								)}
-							</Button>
-						)}
-					</>
-				) : (
-					<p className="text-danger">Check-out date must be after check-in date.</p>
-				)}
+				<div>
+					<span className="text-muted">Email:</span>{" "}
+					<strong>{booking.guestEmail}</strong>
+				</div>
+				<div>
+					<span className="text-muted">Check-in:</span>{" "}
+					<strong>{checkInDate.format("MMM Do YYYY")}</strong>
+				</div>
+				<div>
+					<span className="text-muted">Check-out:</span>{" "}
+					<strong>{checkOutDate.format("MMM Do YYYY")}</strong>
+				</div>
+				<div>
+					<span className="text-muted">Duration:</span>{" "}
+					<strong>
+						{numberOfDays} {numberOfDays === 1 ? "night" : "nights"}
+					</strong>
+				</div>
+				<div>
+					<span className="text-muted">Guests:</span>{" "}
+					<strong>
+						{booking.numOfAdults} Adult{Number(booking.numOfAdults) > 1 ? "s" : ""},{" "}
+						{booking.numOfChildren || 0} Children
+					</strong>
+				</div>
 			</div>
+
+			{subtotal > 0 ? (
+				<>
+					<div
+						className="p-3 rounded mb-3 small"
+						style={{
+							backgroundColor: "var(--color-ivory)",
+							border: "1px solid var(--color-border)"
+						}}>
+						<div className="d-flex justify-content-between mb-1">
+							<span>Room charges ({numberOfDays} nights)</span>
+							<span className="fw-semibold tabular-nums">{formatINR(subtotal)}</span>
+						</div>
+						{estimate && (
+							<div className="d-flex justify-content-between mb-2">
+								<span>GST (estimate &middot; {gstRatePercent}%)</span>
+								<span className="fw-semibold tabular-nums">{formatINR(gstAmount)}</span>
+							</div>
+						)}
+						<hr className="my-2" style={{ borderColor: "var(--color-border)" }} />
+						<div className="d-flex justify-content-between align-items-baseline">
+							<span className="fw-bold" style={{ color: "var(--color-text-heading)" }}>
+								Estimated Total
+							</span>
+							<span className="room-price room-price-accent">{formatINR(totalAmount)}</span>
+						</div>
+					</div>
+
+					{isFormValid && (
+						<Button
+							className="btn-gold w-100 py-2"
+							disabled={isProcessingPayment}
+							onClick={handleConfirmBooking}>
+							{isProcessingPayment ? (
+								<>
+									<span
+										className="spinner-border spinner-border-sm me-2"
+										role="status"
+										aria-hidden="true"></span>
+									Confirming Booking...
+								</>
+							) : (
+								"Confirm Booking"
+							)}
+						</Button>
+					)}
+				</>
+			) : (
+				<p className="small mb-0" style={{ color: "var(--color-error)" }}>
+					Check-out date must be after check-in date.
+				</p>
+			)}
 		</div>
 	)
 }

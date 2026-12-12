@@ -22,9 +22,10 @@ const BookingsTable = ({ bookingInfo, handleBookingCancellation }) => {
 	}, [bookingInfo])
 
 	return (
-		<section className="p-6">
+		<section className="container py-4">
 			<DateSlider onDateChange={filterBookings} onFilterChange={filterBookings} />
-			<table className="table table-bordered table-hover shadow">
+			<div className="table-responsive">
+				<table className="table table-bordered table-hover shadow">
 				<thead>
 					<tr>
 						<th>S/N</th>
@@ -68,6 +69,7 @@ const BookingsTable = ({ bookingInfo, handleBookingCancellation }) => {
 					))}
 				</tbody>
 			</table>
+			</div>
 			{filteredBookings.length === 0 && (
 				<p className="text-center mt-3">No booking found for the selected dates</p>
 			)}

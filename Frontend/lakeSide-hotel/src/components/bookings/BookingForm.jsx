@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from "react"
 import moment from "moment"
-import { Form, FormControl } from "react-bootstrap"
+import { Col, Form, FormControl, Row } from "react-bootstrap"
 import { bookRoom, getRoomById } from "../utils/ApiFuntions"
-import { useNavigate, useParams } from "react-router-dom"
+import { useLocation, useNavigate, useParams } from "react-router-dom"
 import BookingSummary from "./BookingSummary"
+import { calculateGstEstimate } from "../../data/roomImages"
 
 const BookingForm = () => {
+	const location = useLocation()
+	const prefilled = location.state || {}
+
 	const [validated, setValidated] = useState(false)
 	const [isSubmitted, setIsSubmitted] = useState(false)
 	const [errorMessage, setErrorMessage] = useState("")
@@ -16,10 +20,10 @@ const BookingForm = () => {
 	const [booking, setBooking] = useState({
 		guestFullName: "",
 		guestEmail: currentUser,
-		checkInDate: "",
-		checkOutDate: "",
-		numOfAdults: 1,
-		numOfChildren: 0
+		checkInDate: prefilled.checkInDate || "",
+		checkOutDate: prefilled.checkOutDate || "",
+		numOfAdults: prefilled.numOfAdults ?? 1,
+		numOfChildren: prefilled.numOfChildren ?? 0
 	})
 
 	const { roomId } = useParams()
@@ -31,26 +35,30 @@ const BookingForm = () => {
 		setErrorMessage("")
 	}
 
-	const getRoomPriceById = async (id) => {
-		try {
-			const response = await getRoomById(id)
-			setRoomPrice(response.roomPrice)
-		} catch (error) {
-			setErrorMessage(error.message || "Unable to load room details")
-		}
-	}
-
 	useEffect(() => {
-		getRoomPriceById(roomId)
+		getRoomById(roomId)
+			.then((response) => {
+				setRoomPrice(response.roomPrice)
+			})
+			.catch((error) => {
+				setErrorMessage(error.message || "Unable to load room details")
+			})
 	}, [roomId])
 
-	const calculatePayment = () => {
+	const calculateEstimate = () => {
 		const checkInDate = moment(booking.checkInDate, "YYYY-MM-DD", true)
 		const checkOutDate = moment(booking.checkOutDate, "YYYY-MM-DD", true)
-		if (!checkInDate.isValid() || !checkOutDate.isValid()) return 0
+		if (!checkInDate.isValid() || !checkOutDate.isValid()) {
+			return { nights: 0, subtotal: 0, gstRatePercent: 5, gstAmount: 0, total: 0 }
+		}
 		const diffInDays = checkOutDate.diff(checkInDate, "days")
-		const paymentPerDay = roomPrice ? roomPrice : 0
-		return diffInDays > 0 ? diffInDays * paymentPerDay : 0
+		if (diffInDays <= 0) {
+			return { nights: 0, subtotal: 0, gstRatePercent: 5, gstAmount: 0, total: 0 }
+		}
+		return {
+			nights: diffInDays,
+			...calculateGstEstimate(roomPrice, diffInDays)
+		}
 	}
 
 	const isGuestCountValid = () => {
@@ -117,160 +125,161 @@ const BookingForm = () => {
 	}
 
 	const todayStr = moment().format("YYYY-MM-DD")
+	const estimate = calculateEstimate()
 
 	return (
-		<>
-			<div className="container mb-5">
-				<div className="row">
-					<div className="col-md-6">
-						<div className="card card-body mt-5">
-							<h4 className="card-title">Reserve Room</h4>
+		<Row className="g-4 align-items-start">
+			<Col md={isSubmitted ? 7 : 12}>
+				<div className="luxury-card p-4">
+					<span className="section-eyebrow">Guest Details</span>
+					<h2 className="font-display mb-4" style={{ fontSize: "1.65rem" }}>
+						Reserve Your Stay
+					</h2>
 
-							<Form noValidate validated={validated} onSubmit={handleSubmit}>
-								<Form.Group>
-									<Form.Label htmlFor="guestFullName" className="hotel-color">
-										Fullname
-									</Form.Label>
-									<FormControl
-										required
-										type="text"
-										id="guestFullName"
-										name="guestFullName"
-										value={booking.guestFullName}
-										placeholder="Enter your fullname"
-										onChange={handleInputChange}
-									/>
-									<Form.Control.Feedback type="invalid">
-										Please enter your fullname.
-									</Form.Control.Feedback>
-								</Form.Group>
-
-								<Form.Group>
-									<Form.Label htmlFor="guestEmail" className="hotel-color">
-										Email
-									</Form.Label>
-									<FormControl
-										required
-										type="email"
-										id="guestEmail"
-										name="guestEmail"
-										value={booking.guestEmail}
-										placeholder="Enter your email"
-										onChange={handleInputChange}
-									/>
-									<Form.Control.Feedback type="invalid">
-										Please enter a valid email address.
-									</Form.Control.Feedback>
-								</Form.Group>
-
-								<fieldset style={{ border: "2px" }}>
-									<legend>Lodging Period</legend>
-									<div className="row">
-										<div className="col-6">
-											<Form.Label htmlFor="checkInDate" className="hotel-color">
-												Check-in date
-											</Form.Label>
-											<FormControl
-												required
-												type="date"
-												id="checkInDate"
-												name="checkInDate"
-												value={booking.checkInDate}
-												min={todayStr}
-												onChange={handleInputChange}
-											/>
-											<Form.Control.Feedback type="invalid">
-												Please select a check-in date.
-											</Form.Control.Feedback>
-										</div>
-
-										<div className="col-6">
-											<Form.Label htmlFor="checkOutDate" className="hotel-color">
-												Check-out date
-											</Form.Label>
-											<FormControl
-												required
-												type="date"
-												id="checkOutDate"
-												name="checkOutDate"
-												value={booking.checkOutDate}
-												min={booking.checkInDate || todayStr}
-												onChange={handleInputChange}
-											/>
-											<Form.Control.Feedback type="invalid">
-												Please select a check-out date.
-											</Form.Control.Feedback>
-										</div>
-										{errorMessage && (
-											<p className="error-message text-danger mt-2">{errorMessage}</p>
-										)}
-									</div>
-								</fieldset>
-
-								<fieldset style={{ border: "2px" }}>
-									<legend>Number of Guests</legend>
-									<div className="row">
-										<div className="col-6">
-											<Form.Label htmlFor="numOfAdults" className="hotel-color">
-												Adults
-											</Form.Label>
-											<FormControl
-												required
-												type="number"
-												id="numOfAdults"
-												name="numOfAdults"
-												value={booking.numOfAdults}
-												min={1}
-												placeholder="1"
-												onChange={handleInputChange}
-											/>
-											<Form.Control.Feedback type="invalid">
-												Please select at least 1 adult.
-											</Form.Control.Feedback>
-										</div>
-										<div className="col-6">
-											<Form.Label htmlFor="numOfChildren" className="hotel-color">
-												Children
-											</Form.Label>
-											<FormControl
-												required
-												type="number"
-												id="numOfChildren"
-												name="numOfChildren"
-												value={booking.numOfChildren}
-												placeholder="0"
-												min={0}
-												onChange={handleInputChange}
-											/>
-											<Form.Control.Feedback type="invalid">
-												Select 0 if no children.
-											</Form.Control.Feedback>
-										</div>
-									</div>
-								</fieldset>
-
-								<div className="form-group mt-2 mb-2">
-									<button type="submit" className="btn btn-hotel">
-										Continue
-									</button>
-								</div>
-							</Form>
-						</div>
-					</div>
-
-					<div className="col-md-4">
-						{isSubmitted && (
-							<BookingSummary
-								booking={booking}
-								payment={calculatePayment()}
-								onConfirm={handleFormSubmit}
-								isFormValid={validated}
+					<Form noValidate validated={validated} onSubmit={handleSubmit}>
+						<Form.Group className="mb-3">
+							<Form.Label htmlFor="guestFullName" className="small fw-semibold text-uppercase">
+								Full Name
+							</Form.Label>
+							<FormControl
+								required
+								type="text"
+								id="guestFullName"
+								name="guestFullName"
+								value={booking.guestFullName}
+								placeholder="Enter your full name"
+								onChange={handleInputChange}
 							/>
+							<Form.Control.Feedback type="invalid">
+								Please enter your full name.
+							</Form.Control.Feedback>
+						</Form.Group>
+
+						<Form.Group className="mb-3">
+							<Form.Label htmlFor="guestEmail" className="small fw-semibold text-uppercase">
+								Email
+							</Form.Label>
+							<FormControl
+								required
+								type="email"
+								id="guestEmail"
+								name="guestEmail"
+								value={booking.guestEmail}
+								placeholder="Enter your email"
+								onChange={handleInputChange}
+							/>
+							<Form.Control.Feedback type="invalid">
+								Please enter a valid email address.
+							</Form.Control.Feedback>
+						</Form.Group>
+
+						<Row className="g-3 mb-3">
+							<Col xs={12} sm={6}>
+								<Form.Label htmlFor="checkInDate" className="small fw-semibold text-uppercase">
+									Check-in Date
+								</Form.Label>
+								<FormControl
+									required
+									type="date"
+									id="checkInDate"
+									name="checkInDate"
+									value={booking.checkInDate}
+									min={todayStr}
+									onChange={handleInputChange}
+								/>
+								<Form.Control.Feedback type="invalid">
+									Please select a check-in date.
+								</Form.Control.Feedback>
+							</Col>
+
+							<Col xs={12} sm={6}>
+								<Form.Label htmlFor="checkOutDate" className="small fw-semibold text-uppercase">
+									Check-out Date
+								</Form.Label>
+								<FormControl
+									required
+									type="date"
+									id="checkOutDate"
+									name="checkOutDate"
+									value={booking.checkOutDate}
+									min={booking.checkInDate || todayStr}
+									onChange={handleInputChange}
+								/>
+								<Form.Control.Feedback type="invalid">
+									Please select a check-out date.
+								</Form.Control.Feedback>
+							</Col>
+						</Row>
+
+						<Row className="g-3 mb-3">
+							<Col xs={6}>
+								<Form.Label htmlFor="numOfAdults" className="small fw-semibold text-uppercase">
+									Adults
+								</Form.Label>
+								<FormControl
+									required
+									type="number"
+									id="numOfAdults"
+									name="numOfAdults"
+									value={booking.numOfAdults}
+									min={1}
+									placeholder="1"
+									onChange={handleInputChange}
+								/>
+								<Form.Control.Feedback type="invalid">
+									Please select at least 1 adult.
+								</Form.Control.Feedback>
+							</Col>
+							<Col xs={6}>
+								<Form.Label htmlFor="numOfChildren" className="small fw-semibold text-uppercase">
+									Children
+								</Form.Label>
+								<FormControl
+									required
+									type="number"
+									id="numOfChildren"
+									name="numOfChildren"
+									value={booking.numOfChildren}
+									placeholder="0"
+									min={0}
+									onChange={handleInputChange}
+								/>
+								<Form.Control.Feedback type="invalid">
+									Select 0 if no children.
+								</Form.Control.Feedback>
+							</Col>
+						</Row>
+
+						{errorMessage && (
+							<div
+								className="p-2 px-3 rounded mb-3 small fw-medium"
+								style={{
+									backgroundColor: "rgba(180, 35, 24, 0.08)",
+									color: "var(--color-error)"
+								}}>
+								{errorMessage}
+							</div>
 						)}
-					</div>
+
+						<button type="submit" className="btn btn-hotel w-100 py-3 mt-1">
+							Review Reservation Summary
+						</button>
+					</Form>
 				</div>
-			</div>
-		</>
+			</Col>
+
+			{isSubmitted && (
+				<Col md={5}>
+					<BookingSummary
+						booking={booking}
+						payment={estimate.subtotal}
+						estimate={estimate}
+						onConfirm={handleFormSubmit}
+						isFormValid={validated}
+					/>
+				</Col>
+			)}
+		</Row>
 	)
 }
 
