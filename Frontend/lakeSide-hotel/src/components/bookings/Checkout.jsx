@@ -2,8 +2,9 @@ import React,{useEffect, useState} from "react"
 import BookingForm from "./BookingForm"
 import{ FaUtensils, FaWifi, FaTv, FaWineGlassAlt, FaParking, FaCar, FaTshirt } from "react-icons/fa"
 import { useParams } from "react-router-dom"
-import { getRoomById } from "../utils/ApiFuntions"
+import { getRoomById, resolveRoomImageSrc } from "../utils/ApiFuntions"
 import RoomCarousel from "../common/RoomCarousel"
+import fallbackRoomImg from "../../assets/images/room7.jpg"
 
 
 const Checkout = () => {
@@ -43,7 +44,7 @@ const Checkout = () => {
 						) : (
 							<div className="room-info">
 								<img
-									src={`data:image/png;base64,${roomInfo.photo}`}
+									src={resolveRoomImageSrc(roomInfo.photoUrl || roomInfo.photo, fallbackRoomImg)}
 									alt="Room photo"
 									style={{ width: "100%", height: "200px" }}
 								/>

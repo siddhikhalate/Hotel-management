@@ -2,7 +2,12 @@ package com.lakeSideHotel.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,14 +20,19 @@ import com.lakeSideHotel.model.Room;
 import com.lakeSideHotel.repository.BookingRepository;
 import com.lakeSideHotel.repository.RoomRepository;
 import com.lakeSideHotel.request.BookingRequest;
+import com.lakeSideHotel.response.BookingResponse;
+import com.lakeSideHotel.response.PageResponse;
+import com.lakeSideHotel.response.RoomResponse;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class BookingService implements IBookingService {
 
     private static final int MAX_GUESTS_PER_BOOKING = 12;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("bookingId", "checkInDate", "checkOutDate", "guestEmail");
 
     private final BookingRepository bookingRepository;
     private final RoomRepository roomRepository;
@@ -106,13 +116,67 @@ public class BookingService implements IBookingService {
     }
 
     @Override
+    public BookingResponse getBookingResponseByConfirmationCode(String confirmationCode, String authenticatedEmail, boolean isAdmin) {
+        return toBookingResponse(findByBookingConfirmationCode(confirmationCode, authenticatedEmail, isAdmin));
+    }
+
+    @Override
     public List<BookedRoom> getBookingsByUserEmail(String email) {
         return bookingRepository.findByGuestEmailIgnoreCase(email.trim());
     }
 
     @Override
+    public List<BookingResponse> getBookingResponsesByUserEmail(String email) {
+        return getBookingsByUserEmail(email).stream()
+                .map(this::toBookingResponse)
+                .toList();
+    }
+
+    @Override
     public List<BookedRoom> getAllBookings() {
-        return bookingRepository.findAll();
+        return bookingRepository.findAll(Sort.by(Sort.Direction.DESC, "bookingId"));
+    }
+
+    @Override
+    public List<BookingResponse> getAllBookingResponses() {
+        return getAllBookings().stream()
+                .map(this::toBookingResponse)
+                .toList();
+    }
+
+    @Override
+    public PageResponse<BookingResponse> getAllBookingsPaged(int page, int size, String sortBy, String sortDir) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        String safeSortBy = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "bookingId";
+        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(direction, safeSortBy));
+
+        Page<BookedRoom> bookingPage = bookingRepository.findAll(pageable);
+        return PageResponse.from(bookingPage.map(this::toBookingResponse));
+    }
+
+    @Override
+    public BookingResponse toBookingResponse(BookedRoom booking) {
+        Room theRoom = booking.getRoom();
+        RoomResponse room = new RoomResponse(
+                theRoom.getId(),
+                theRoom.getRoomType(),
+                theRoom.getRoomPrice());
+        room.setTitle(theRoom.getTitle());
+        room.setPhotoUrl(theRoom.getPhotoUrl());
+        room.setPhoto(theRoom.getPhotoUrl());
+        return new BookingResponse(
+                booking.getBookingId(),
+                booking.getCheckInDate(),
+                booking.getCheckOutDate(),
+                booking.getGuestFullName(),
+                booking.getGuestEmail(),
+                booking.getNumOfAdults(),
+                booking.getNumOfChildren(),
+                booking.getTotalNumOfGuest(),
+                booking.getBookingConfirmationCode(),
+                room);
     }
 
     private void validateBookingRequest(BookingRequest bookingRequest) {

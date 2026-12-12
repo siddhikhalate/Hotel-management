@@ -30,6 +30,7 @@ node_modules/
 dist/
 dist-ssr/
 *.local
+*.timestamp-*.mjs
 
 # Logs
 logs/

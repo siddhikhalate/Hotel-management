@@ -4,6 +4,22 @@ export const api = axios.create({
 	baseURL: import.meta.env.VITE_API_URL || "http://localhost:9192"
 })
 
+export const resolveRoomImageSrc = (photo, fallbackSrc = "") => {
+	if (!photo || typeof photo !== "string") {
+		return fallbackSrc
+	}
+	const trimmed = photo.trim()
+	if (
+		trimmed.startsWith("http://") ||
+		trimmed.startsWith("https://") ||
+		trimmed.startsWith("blob:") ||
+		trimmed.startsWith("data:")
+	) {
+		return trimmed
+	}
+	return `data:image/jpeg;base64,${trimmed}`
+}
+
 export const getHeader = () => {
 	const token = localStorage.getItem("token")
 	return {

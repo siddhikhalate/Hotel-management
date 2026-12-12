@@ -78,6 +78,14 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.UNAUTHORIZED, "Invalid email or password", request.getRequestURI(), null);
     }
 
+    @ExceptionHandler(InternalServerException.class)
+    public ResponseEntity<ApiErrorResponse> handleInternalServerException(
+            InternalServerException ex,
+            HttpServletRequest request) {
+        logger.error("Internal service error on {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage(), request.getRequestURI(), null);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpectedException(Exception ex, HttpServletRequest request) {
         logger.error("Unhandled exception on {} {}", request.getMethod(), request.getRequestURI(), ex);
