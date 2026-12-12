@@ -1,8 +1,13 @@
 package com.lakeSideHotel.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -20,6 +25,7 @@ import com.lakeSideHotel.model.Room;
 import com.lakeSideHotel.repository.BookingRepository;
 import com.lakeSideHotel.repository.RoomRepository;
 import com.lakeSideHotel.request.BookingRequest;
+import com.lakeSideHotel.response.AdminStatsResponse;
 import com.lakeSideHotel.response.BookingResponse;
 import com.lakeSideHotel.response.PageResponse;
 import com.lakeSideHotel.response.RoomResponse;
@@ -154,6 +160,73 @@ public class BookingService implements IBookingService {
 
         Page<BookedRoom> bookingPage = bookingRepository.findAll(pageable);
         return PageResponse.from(bookingPage.map(this::toBookingResponse));
+    }
+
+    @Override
+    public AdminStatsResponse getAdminDashboardStats() {
+        List<Room> allRooms = roomRepository.findAll();
+        List<BookedRoom> allBookings = bookingRepository.findAll();
+        LocalDate today = LocalDate.now();
+
+        long totalRooms = allRooms.size();
+        Set<Long> occupiedRoomIds = allBookings.stream()
+                .filter(b -> b.getRoom() != null
+                        && !b.getCheckInDate().isAfter(today)
+                        && b.getCheckOutDate().isAfter(today))
+                .map(b -> b.getRoom().getId())
+                .collect(Collectors.toSet());
+
+        long occupiedRoomsToday = occupiedRoomIds.size();
+        double occupancyRatePercent = totalRooms > 0
+                ? Math.round((occupiedRoomsToday * 1000.0) / totalRooms) / 10.0
+                : 0.0;
+
+        long activeOrUpcomingBookings = allBookings.stream()
+                .filter(b -> !b.getCheckOutDate().isBefore(today))
+                .count();
+
+        Map<String, Long> roomCountByType = new LinkedHashMap<>();
+        for (Room room : allRooms) {
+            String type = room.getRoomType() != null ? room.getRoomType() : "Standard";
+            roomCountByType.merge(type, 1L, Long::sum);
+        }
+
+        Map<String, Long> bookingCountByType = new LinkedHashMap<>();
+        Map<String, BigDecimal> revenueByType = new LinkedHashMap<>();
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+
+        for (BookedRoom booking : allBookings) {
+            Room room = booking.getRoom();
+            if (room == null || room.getRoomPrice() == null) {
+                continue;
+            }
+            long nights = Math.max(ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate()), 1L);
+            BigDecimal bookingTotal = room.getRoomPrice().multiply(BigDecimal.valueOf(nights));
+            totalRevenue = totalRevenue.add(bookingTotal);
+
+            String type = room.getRoomType() != null ? room.getRoomType() : "Standard";
+            bookingCountByType.merge(type, 1L, Long::sum);
+            revenueByType.merge(type, bookingTotal, BigDecimal::add);
+        }
+
+        List<AdminStatsResponse.RoomTypeStat> breakdown = roomCountByType.entrySet().stream()
+                .map(entry -> AdminStatsResponse.RoomTypeStat.builder()
+                        .roomType(entry.getKey())
+                        .roomCount(entry.getValue())
+                        .bookingCount(bookingCountByType.getOrDefault(entry.getKey(), 0L))
+                        .revenue(revenueByType.getOrDefault(entry.getKey(), BigDecimal.ZERO))
+                        .build())
+                .toList();
+
+        return AdminStatsResponse.builder()
+                .totalRooms(totalRooms)
+                .occupiedRoomsToday(occupiedRoomsToday)
+                .occupancyRatePercent(occupancyRatePercent)
+                .totalBookings(allBookings.size())
+                .activeOrUpcomingBookings(activeOrUpcomingBookings)
+                .totalRevenue(totalRevenue)
+                .revenueByRoomType(breakdown)
+                .build();
     }
 
     @Override

@@ -18,16 +18,26 @@ $tempMjs = Join-Path $env:TEMP ("extract-room-images-" + [guid]::NewGuid().ToStr
 import { pathToFileURL } from "node:url";
 const mod = await import(pathToFileURL(process.argv[2]).href);
 const items = [];
-if (mod.HOTEL_HERO_IMAGE?.onlineUrl) {
-  items.push({ url: mod.HOTEL_HERO_IMAGE.onlineUrl, localPath: mod.HOTEL_HERO_IMAGE.localPath });
-}
+const seenLocalPaths = new Set();
+const pushEntry = (img) => {
+  if (!img?.onlineUrl || !img?.localPath) return;
+  if (seenLocalPaths.has(img.localPath)) return;
+  seenLocalPaths.add(img.localPath);
+  items.push({ url: img.onlineUrl, localPath: img.localPath });
+};
+
+pushEntry(mod.HOTEL_HERO_IMAGE);
 for (const img of mod.HOTEL_GALLERY_IMAGES || []) {
-  if (img.onlineUrl) items.push({ url: img.onlineUrl, localPath: img.localPath });
+  pushEntry(img);
+}
+for (const group of Object.values(mod.roomImagesByName || {})) {
+  for (const img of group || []) pushEntry(img);
+}
+for (const group of Object.values(mod.roomImagesByType || {})) {
+  for (const img of group || []) pushEntry(img);
 }
 for (const room of mod.ROOM_CATALOG_DATA || []) {
-  for (const img of room.images || []) {
-    if (img.onlineUrl) items.push({ url: img.onlineUrl, localPath: img.localPath });
-  }
+  for (const img of room.images || []) pushEntry(img);
 }
 console.log(JSON.stringify(items));
 '@ | Set-Content -Path $tempMjs -Encoding UTF8

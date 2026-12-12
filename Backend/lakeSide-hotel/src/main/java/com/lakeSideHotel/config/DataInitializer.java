@@ -1,7 +1,9 @@
 package com.lakeSideHotel.config;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -58,6 +60,7 @@ public class DataInitializer implements ApplicationRunner {
 
         if (seedDemoRooms) {
             seedDemoRoomsIfAbsent();
+            syncMissingOrLegacyRoomImages();
         }
     }
 
@@ -89,35 +92,35 @@ public class DataInitializer implements ApplicationRunner {
                 new RoomSeed("Single", "Classic Lakeside Single", new BigDecimal("2800"), 1,
                         "An intimate, sun-lit sanctuary tailored for solo travelers, featuring custom teakwood furnishings, plush linen bedding, and peaceful courtyard views.",
                         "High-Speed Wi-Fi,Breakfast Included,Smart TV,Work Desk,Rain Shower",
-                        List.of("/images/rooms/room-1/1.jpg", "/images/rooms/room-1/2.jpg", "/images/rooms/room-1/3.jpg")),
+                        List.of("/images/rooms/single/classic-1.jpg", "/images/rooms/single/classic-2.jpg", "/images/rooms/single/classic-3.jpg")),
                 new RoomSeed("Single", "Garden View Solo Studio", new BigDecimal("3200"), 1,
                         "Minimalist studio overlooking our manicured botanical gardens, complete with artisan pour-over coffee bar, blackout drapery, and a calm writing corner.",
                         "High-Speed Wi-Fi,Garden View,Breakfast Included,Coffee Maker,AC",
-                        List.of("/images/rooms/room-2/1.jpg", "/images/rooms/room-2/2.jpg", "/images/rooms/room-2/3.jpg")),
+                        List.of("/images/rooms/single/garden-1.jpg", "/images/rooms/single/garden-2.jpg", "/images/rooms/single/garden-3.jpg")),
                 new RoomSeed("Double", "Superior Double Retreat", new BigDecimal("4200"), 2,
                         "Warm contemporary luxury for couples or colleagues, offering a king-size orthopedic mattress, marble vanity bathroom, and curated mini bar.",
                         "High-Speed Wi-Fi,King Bed,Breakfast Included,Mini Bar,24/7 Room Service",
-                        List.of("/images/rooms/room-3/1.jpg", "/images/rooms/room-3/2.jpg", "/images/rooms/room-3/3.jpg")),
+                        List.of("/images/rooms/double/retreat-1.jpg", "/images/rooms/double/retreat-2.jpg", "/images/rooms/double/retreat-3.jpg")),
                 new RoomSeed("Double", "Waterfront Twin Double", new BigDecimal("4600"), 2,
                         "Airy waterfront accommodation with twin plush beds, floor-to-ceiling sheer curtains, and a private Juliet balcony catching the morning lake breeze.",
                         "Lake View,High-Speed Wi-Fi,Balcony,Breakfast Included,Laundry Service",
-                        List.of("/images/rooms/room-4/1.jpg", "/images/rooms/room-4/2.jpg", "/images/rooms/room-4/3.jpg")),
+                        List.of("/images/rooms/double/twin-1.jpg", "/images/rooms/double/twin-2.jpg", "/images/rooms/double/twin-3.jpg")),
                 new RoomSeed("Deluxe", "Emerald Lake Deluxe", new BigDecimal("6200"), 3,
                         "Spacious corner deluxe room framed by emerald water panoramas, complete with a velvet lounge sofa, soaking tub, and evening turndown service.",
                         "Panoramic Lake View,Soaking Tub,High-Speed Wi-Fi,Breakfast Included,Pool Access,Smart TV",
-                        List.of("/images/rooms/room-5/1.jpg", "/images/rooms/room-5/2.jpg", "/images/rooms/room-5/3.jpg")),
+                        List.of("/images/rooms/deluxe/emerald-1.jpg", "/images/rooms/deluxe/emerald-2.jpg", "/images/rooms/deluxe/emerald-3.jpg")),
                 new RoomSeed("Deluxe", "Heritage Terrace Deluxe", new BigDecimal("6800"), 3,
                         "Handcrafted brass accents meet modern serenity on a private sunset terrace overlooking the water, ideal for unhurried weekend escapes.",
                         "Private Terrace,Lake View,High-Speed Wi-Fi,Breakfast Included,Spa Discount,Mini Bar",
-                        List.of("/images/rooms/room-6/1.jpg", "/images/rooms/room-6/2.jpg", "/images/rooms/room-6/3.jpg")),
+                        List.of("/images/rooms/deluxe/heritage-1.jpg", "/images/rooms/deluxe/heritage-2.jpg", "/images/rooms/deluxe/heritage-3.jpg")),
                 new RoomSeed("Suite", "Royal Panoramic Suite", new BigDecimal("10500"), 4,
                         "Our flagship waterfront suite featuring a separate living parlor, private dining alcove, freestanding stone bathtub, and complimentary airport chauffeur.",
                         "Separate Living Room,Panoramic Lake View,Airport Chauffeur,Breakfast & High Tea,Spa Bathtub,Butler Service",
-                        List.of("/images/rooms/room-7/1.jpg", "/images/rooms/room-7/2.jpg", "/images/rooms/room-7/3.jpg")),
+                        List.of("/images/rooms/suite/royal-1.jpg", "/images/rooms/suite/royal-2.jpg", "/images/rooms/suite/royal-3.jpg")),
                 new RoomSeed("Family", "Grand Family Villa Suite", new BigDecimal("12500"), 6,
                         "Designed for memorable family gatherings with interconnecting sleeping quarters, spacious lounge, lakeside veranda, and kid-friendly dining perks.",
                         "Interconnecting Suite,Private Veranda,Breakfast Included,Parking Space,High-Speed Wi-Fi,Board Games & Smart TV",
-                        List.of("/images/rooms/room-8/1.jpg", "/images/rooms/room-8/2.jpg", "/images/rooms/room-8/3.jpg"))
+                        List.of("/images/rooms/family/villa-1.jpg", "/images/rooms/family/villa-2.jpg", "/images/rooms/family/villa-3.jpg"))
         );
 
         int seededCount = 0;
@@ -131,7 +134,7 @@ public class DataInitializer implements ApplicationRunner {
                 room.setDescription(seed.description());
                 room.setAmenities(seed.amenities());
                 room.setPhotoUrl(seed.photoUrls().get(0));
-                room.setPhotoUrls(seed.photoUrls());
+                room.setPhotoUrls(new ArrayList<>(seed.photoUrls()));
                 roomRepository.save(room);
                 seededCount++;
             }
@@ -139,6 +142,68 @@ public class DataInitializer implements ApplicationRunner {
         if (seededCount > 0) {
             logger.info("Seeded {} demo room(s) into database.", seededCount);
         }
+    }
+
+    private void syncMissingOrLegacyRoomImages() {
+        Map<String, List<String>> imagesByTitle = Map.of(
+                "classic lakeside single", List.of("/images/rooms/single/classic-1.jpg", "/images/rooms/single/classic-2.jpg", "/images/rooms/single/classic-3.jpg"),
+                "garden view solo studio", List.of("/images/rooms/single/garden-1.jpg", "/images/rooms/single/garden-2.jpg", "/images/rooms/single/garden-3.jpg"),
+                "superior double retreat", List.of("/images/rooms/double/retreat-1.jpg", "/images/rooms/double/retreat-2.jpg", "/images/rooms/double/retreat-3.jpg"),
+                "waterfront twin double", List.of("/images/rooms/double/twin-1.jpg", "/images/rooms/double/twin-2.jpg", "/images/rooms/double/twin-3.jpg"),
+                "emerald lake deluxe", List.of("/images/rooms/deluxe/emerald-1.jpg", "/images/rooms/deluxe/emerald-2.jpg", "/images/rooms/deluxe/emerald-3.jpg"),
+                "heritage terrace deluxe", List.of("/images/rooms/deluxe/heritage-1.jpg", "/images/rooms/deluxe/heritage-2.jpg", "/images/rooms/deluxe/heritage-3.jpg"),
+                "deluxe suite", List.of("/images/rooms/deluxe/suite-1.jpg", "/images/rooms/deluxe/suite-2.jpg", "/images/rooms/deluxe/suite-3.jpg"),
+                "lakeview deluxe suite", List.of("/images/rooms/deluxe/lakeview-1.jpg", "/images/rooms/deluxe/lakeview-2.jpg", "/images/rooms/deluxe/lakeview-3.jpg"),
+                "royal panoramic suite", List.of("/images/rooms/suite/royal-1.jpg", "/images/rooms/suite/royal-2.jpg", "/images/rooms/suite/royal-3.jpg"),
+                "grand family villa suite", List.of("/images/rooms/family/villa-1.jpg", "/images/rooms/family/villa-2.jpg", "/images/rooms/family/villa-3.jpg"));
+
+        int updatedCount = 0;
+        for (Room room : roomRepository.findAll()) {
+            String currentUrl = room.getPhotoUrl();
+            boolean needsRepair = !StringUtils.hasText(currentUrl)
+                    || currentUrl.contains("example.com")
+                    || currentUrl.startsWith("/images/rooms/room-");
+            if (!needsRepair) {
+                continue;
+            }
+
+            List<String> resolved = null;
+            if (StringUtils.hasText(room.getTitle())) {
+                resolved = imagesByTitle.get(room.getTitle().trim().toLowerCase());
+            }
+            if (resolved == null) {
+                resolved = resolveDefaultImagesForType(room.getRoomType());
+            }
+            if (resolved != null && !resolved.isEmpty()) {
+                room.setPhotoUrl(resolved.get(0));
+                room.setPhotoUrls(new ArrayList<>(resolved));
+                roomRepository.save(room);
+                updatedCount++;
+            }
+        }
+        if (updatedCount > 0) {
+            logger.info("Synced room image paths for {} existing room(s).", updatedCount);
+        }
+    }
+
+    private List<String> resolveDefaultImagesForType(String roomType) {
+        String type = roomType == null ? "" : roomType.trim().toLowerCase();
+        if (type.contains("family")) {
+            return List.of("/images/rooms/family/villa-1.jpg", "/images/rooms/family/villa-2.jpg", "/images/rooms/family/villa-3.jpg");
+        }
+        if (type.contains("deluxe") && type.contains("suite")) {
+            return List.of("/images/rooms/deluxe/suite-1.jpg", "/images/rooms/deluxe/suite-2.jpg", "/images/rooms/deluxe/suite-3.jpg");
+        }
+        if (type.contains("suite")) {
+            return List.of("/images/rooms/suite/royal-1.jpg", "/images/rooms/suite/royal-2.jpg", "/images/rooms/suite/royal-3.jpg");
+        }
+        if (type.contains("deluxe")) {
+            return List.of("/images/rooms/deluxe/emerald-1.jpg", "/images/rooms/deluxe/emerald-2.jpg", "/images/rooms/deluxe/emerald-3.jpg");
+        }
+        if (type.contains("double") || type.contains("twin")) {
+            return List.of("/images/rooms/double/retreat-1.jpg", "/images/rooms/double/retreat-2.jpg", "/images/rooms/double/retreat-3.jpg");
+        }
+        return List.of("/images/rooms/single/classic-1.jpg", "/images/rooms/single/classic-2.jpg", "/images/rooms/single/classic-3.jpg");
     }
 
     private Role ensureRoleExists(String roleName) {

@@ -20,7 +20,7 @@ const Logout = ({ onAction }) => {
 				</Link>
 			</li>
 			<li>
-				<Link className="dropdown-item" to="/profile#bookings" onClick={onAction}>
+				<Link className="dropdown-item" to="/my-bookings" onClick={onAction}>
 					My Bookings
 				</Link>
 			</li>

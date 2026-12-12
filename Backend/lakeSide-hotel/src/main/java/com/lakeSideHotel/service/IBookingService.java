@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.lakeSideHotel.model.BookedRoom;
 import com.lakeSideHotel.request.BookingRequest;
+import com.lakeSideHotel.response.AdminStatsResponse;
 import com.lakeSideHotel.response.BookingResponse;
 import com.lakeSideHotel.response.PageResponse;
 
@@ -24,6 +25,8 @@ public interface IBookingService {
     List<BookingResponse> getAllBookingResponses();
 
     PageResponse<BookingResponse> getAllBookingsPaged(int page, int size, String sortBy, String sortDir);
+
+    AdminStatsResponse getAdminDashboardStats();
 
     List<BookedRoom> getBookingsByUserEmail(String email);
 

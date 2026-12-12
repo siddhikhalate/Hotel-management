@@ -1,7 +1,13 @@
 import React from "react"
 import { Col, Container, Row } from "react-bootstrap"
 import { Link } from "react-router-dom"
-import { HOTEL_GALLERY_IMAGES, HOTEL_HERO_IMAGE, ROOM_CATALOG_DATA } from "../../data/roomImages"
+import {
+	HOTEL_GALLERY_IMAGES,
+	HOTEL_HERO_IMAGE,
+	ROOM_CATALOG_DATA,
+	roomImagesByName,
+	roomImagesByType
+} from "../../data/roomImages"
 
 const Footer = () => {
 	const currentYear = new Date().getFullYear()
@@ -9,21 +15,24 @@ const Footer = () => {
 	const allMedia = [
 		HOTEL_HERO_IMAGE,
 		...HOTEL_GALLERY_IMAGES,
+		...Object.values(roomImagesByType).flat(),
+		...Object.values(roomImagesByName).flat(),
 		...ROOM_CATALOG_DATA.flatMap((room) => room.images || [])
 	]
 
-	const verifiedCredits = Array.from(
-		new Set(
-			allMedia
-				.map((item) => item?.credit?.photographer)
-				.filter(
-					(name) =>
-						name &&
-						!name.toLowerCase().includes("pending") &&
-						!name.toLowerCase().includes("replace")
-				)
-		)
-	)
+	const creditMap = new Map()
+	for (const item of allMedia) {
+		const name = item?.credit?.photographer?.trim()
+		if (
+			name &&
+			!name.toLowerCase().includes("pending") &&
+			!name.toLowerCase().includes("replace") &&
+			!creditMap.has(name)
+		) {
+			creditMap.set(name, item?.credit?.sourceUrl || "https://unsplash.com/?utm_source=lakeside_hotel&utm_medium=referral")
+		}
+	}
+	const verifiedCredits = Array.from(creditMap.entries()).map(([name, url]) => ({ name, url }))
 
 	return (
 		<footer
@@ -88,11 +97,29 @@ const Footer = () => {
 							Photo Credits
 						</h6>
 						{verifiedCredits.length > 0 ? (
-							<p className="small mb-0" style={{ color: "#C8D1DC" }}>
-								Photography via Unsplash &amp; Pexels (free license):{" "}
-								{verifiedCredits.slice(0, 6).join(", ")}
-								{verifiedCredits.length > 6 ? ` +${verifiedCredits.length - 6} more` : ""}.
-							</p>
+							<div className="small mb-0" style={{ color: "#C8D1DC", maxHeight: "140px", overflowY: "auto" }}>
+								{verifiedCredits.map((credit, idx) => (
+									<span key={credit.name}>
+										Photo by{" "}
+										<a
+											href={credit.url}
+											target="_blank"
+											rel="noopener noreferrer"
+											style={{ color: "var(--color-gold)" }}>
+											{credit.name}
+										</a>{" "}
+										on{" "}
+										<a
+											href="https://unsplash.com/?utm_source=lakeside_hotel&utm_medium=referral"
+											target="_blank"
+											rel="noopener noreferrer"
+											style={{ color: "#D8DEE6" }}>
+											Unsplash
+										</a>
+										{idx < verifiedCredits.length - 1 ? " · " : ""}
+									</span>
+								))}
+							</div>
 						) : (
 							<p className="small mb-0" style={{ color: "#C8D1DC" }}>
 								Free-license Unsplash &amp; Pexels photography credits are tracked in{" "}

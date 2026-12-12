@@ -5,17 +5,7 @@ import { useAuth } from "../auth/AuthProvider"
 
 const NavBar = () => {
 	const [showAccount, setShowAccount] = useState(false)
-	const { user } = useAuth()
-
-	const token = localStorage.getItem("token")
-	const storedRoles = localStorage.getItem("userRole") || ""
-	const userEmail = user?.sub || localStorage.getItem("userId") || ""
-	const isLoggedIn = Boolean(user || token)
-
-	const roleList = Array.isArray(user?.roles)
-		? user.roles
-		: storedRoles.split(",").map((r) => r.trim())
-	const isAdmin = isLoggedIn && roleList.includes("ROLE_ADMIN")
+	const { isAuthenticated, isAdmin, userEmail } = useAuth()
 
 	const closeDropdown = () => setShowAccount(false)
 
@@ -65,6 +55,13 @@ const NavBar = () => {
 								Rooms
 							</NavLink>
 						</li>
+						{isAuthenticated && (
+							<li className="nav-item">
+								<NavLink className="nav-link" to="/my-bookings">
+									My Bookings
+								</NavLink>
+							</li>
+						)}
 						<li className="nav-item">
 							<NavLink className="nav-link" to="/find-booking">
 								Find Booking
@@ -86,13 +83,13 @@ const NavBar = () => {
 								className={`btn btn-outline-luxury btn-sm dropdown-toggle ${showAccount ? "show" : ""}`}
 								aria-expanded={showAccount}
 								onClick={() => setShowAccount((prev) => !prev)}>
-								{isLoggedIn && userEmail ? userEmail.split("@")[0] : "Account"}
+								{isAuthenticated && userEmail ? userEmail.split("@")[0] : "Account"}
 							</button>
 
 							<ul
 								className={`dropdown-menu dropdown-menu-end shadow-sm border ${showAccount ? "show" : ""}`}
 								style={{ borderColor: "var(--color-border)" }}>
-								{isLoggedIn ? (
+								{isAuthenticated ? (
 									<Logout onAction={closeDropdown} />
 								) : (
 									<>

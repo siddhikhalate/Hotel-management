@@ -5,7 +5,7 @@ import { FaArrowLeft, FaCar, FaParking, FaTshirt, FaTv, FaUtensils, FaWifi, FaWi
 import BookingForm from "./BookingForm"
 import RoomImage from "../common/RoomImage"
 import { getRoomById } from "../utils/ApiFuntions"
-import { formatINR, getRoomMedia } from "../../data/roomImages"
+import { findRoomCatalogEntry, formatINR, getRoomImages } from "../../data/roomImages"
 
 const Checkout = () => {
 	const [error, setError] = useState(null)
@@ -36,7 +36,8 @@ const Checkout = () => {
 		}
 	}, [roomId])
 
-	const media = roomInfo ? getRoomMedia(roomInfo) : null
+	const gallery = roomInfo ? getRoomImages(roomInfo) : []
+	const media = roomInfo ? { primary: gallery[0], catalogEntry: findRoomCatalogEntry(roomInfo) } : null
 	const displayTitle = roomInfo?.title || media?.catalogEntry?.title || roomInfo?.roomType || "Room"
 
 	return (

@@ -13,7 +13,8 @@ export const resolveRoomImageSrc = (photo, fallbackSrc = "") => {
 		trimmed.startsWith("http://") ||
 		trimmed.startsWith("https://") ||
 		trimmed.startsWith("blob:") ||
-		trimmed.startsWith("data:")
+		trimmed.startsWith("data:") ||
+		trimmed.startsWith("/")
 	) {
 		return trimmed
 	}
@@ -85,6 +86,34 @@ export async function getAllRooms() {
 		return result.data
 	} catch (error) {
 		throw new Error(extractErrorMessage(error, "Error fetching rooms"))
+	}
+}
+
+/* Gets paginated & filtered rooms from the database */
+export async function getPagedRooms(filters = {}) {
+	try {
+		const params = {}
+		Object.entries(filters).forEach(([key, value]) => {
+			if (value !== "" && value !== null && value !== undefined) {
+				params[key] = value
+			}
+		})
+		const result = await api.get("/rooms/paged", { params })
+		return result.data
+	} catch (error) {
+		throw new Error(extractErrorMessage(error, "Error filtering rooms"))
+	}
+}
+
+/* Gets admin revenue and occupancy stats (Admin only) */
+export async function getAdminStats() {
+	try {
+		const result = await api.get("/bookings/admin/stats", {
+			headers: getHeader()
+		})
+		return result.data
+	} catch (error) {
+		throw new Error(extractErrorMessage(error, "Error fetching admin statistics"))
 	}
 }
 

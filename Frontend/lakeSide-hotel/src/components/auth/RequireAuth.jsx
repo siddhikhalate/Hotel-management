@@ -1,12 +1,12 @@
 import React from "react"
 import { Navigate, useLocation } from "react-router-dom"
+import { useAuth } from "./AuthProvider"
 
 const RequireAuth = ({ children }) => {
-	const user = localStorage.getItem("userId")
-	const token = localStorage.getItem("token")
+	const { isAuthenticated } = useAuth()
 	const location = useLocation()
 
-	if (!user || user === "null" || user === "undefined" || !token || token === "null") {
+	if (!isAuthenticated) {
 		return (
 			<Navigate
 				to="/login"

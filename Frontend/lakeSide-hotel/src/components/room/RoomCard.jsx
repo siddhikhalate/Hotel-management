@@ -3,12 +3,14 @@ import { Col } from "react-bootstrap"
 import { Link } from "react-router-dom"
 import { FaUsers } from "react-icons/fa"
 import RoomImage from "../common/RoomImage"
-import { formatINR, getRoomMedia } from "../../data/roomImages"
+import { findRoomCatalogEntry, formatINR, getRoomImages } from "../../data/roomImages"
 
 const DEFAULT_AMENITIES = ["High-Speed Wi-Fi", "Breakfast Included", "Climate Control", "24/7 Concierge"]
 
 const RoomCard = ({ room, searchDates = null }) => {
-	const { primary, catalogEntry } = getRoomMedia(room)
+	const gallery = getRoomImages(room)
+	const primary = gallery[0]
+	const catalogEntry = findRoomCatalogEntry(room)
 	const displayTitle = room?.title || catalogEntry?.title || room?.roomType || "Luxury Room"
 	const maxGuests = room?.maxGuests || catalogEntry?.maxGuests || 2
 	const rawAmenities =

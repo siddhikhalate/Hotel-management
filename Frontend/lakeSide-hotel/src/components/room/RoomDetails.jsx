@@ -27,7 +27,7 @@ import {
 import { getRoomById } from "../utils/ApiFuntions"
 import RoomImage from "../common/RoomImage"
 import RoomDetailsSkeleton from "../common/RoomDetailsSkeleton"
-import { calculateGstEstimate, formatINR, getRoomMedia } from "../../data/roomImages"
+import { calculateGstEstimate, findRoomCatalogEntry, formatINR, getRoomImages } from "../../data/roomImages"
 
 const DEFAULT_DESCRIPTION =
 	"Thoughtfully designed lakeside accommodation blending natural textures, crisp linens, and serene waterfront views for a restorative stay."
@@ -129,7 +129,8 @@ const RoomDetails = () => {
 		)
 	}
 
-	const { gallery, catalogEntry } = getRoomMedia(room)
+	const gallery = getRoomImages(room)
+	const catalogEntry = findRoomCatalogEntry(room)
 	const safeIndex = Math.min(activeIndex, gallery.length - 1)
 	const activePhoto = gallery[safeIndex]
 

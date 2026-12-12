@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.lakeSideHotel.request.BookingRequest;
+import com.lakeSideHotel.response.AdminStatsResponse;
 import com.lakeSideHotel.response.BookingResponse;
 import com.lakeSideHotel.response.PageResponse;
 import com.lakeSideHotel.service.IBookingService;
@@ -49,6 +50,13 @@ public class BookingController {
             @RequestParam(defaultValue = "bookingId") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir) {
         return ResponseEntity.ok(bookingService.getAllBookingsPaged(page, size, sortBy, sortDir));
+    }
+
+    @Operation(summary = "Get admin revenue and occupancy metrics (Admin only)")
+    @GetMapping("/admin/stats")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<AdminStatsResponse> getAdminStats() {
+        return ResponseEntity.ok(bookingService.getAdminDashboardStats());
     }
 
     @Operation(summary = "Create a booking for a room")
