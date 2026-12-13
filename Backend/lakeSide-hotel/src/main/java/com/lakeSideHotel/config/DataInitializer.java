@@ -48,6 +48,18 @@ public class DataInitializer implements ApplicationRunner {
     @Value("${app.admin.last-name:Admin}")
     private String adminLastName;
 
+    @Value("${app.demo-guest.email:}")
+    private String demoGuestEmail;
+
+    @Value("${app.demo-guest.password:}")
+    private String demoGuestPassword;
+
+    @Value("${app.demo-guest.first-name:Demo}")
+    private String demoGuestFirstName;
+
+    @Value("${app.demo-guest.last-name:Guest}")
+    private String demoGuestLastName;
+
     @Value("${app.seed-demo-rooms:true}")
     private boolean seedDemoRooms;
 
@@ -57,6 +69,7 @@ public class DataInitializer implements ApplicationRunner {
         Role userRole = ensureRoleExists("ROLE_USER");
         Role adminRole = ensureRoleExists("ROLE_ADMIN");
         seedAdminIfConfigured(adminRole, userRole);
+        seedDemoGuestIfConfigured(userRole);
 
         if (seedDemoRooms) {
             seedDemoRoomsIfAbsent();
@@ -85,6 +98,24 @@ public class DataInitializer implements ApplicationRunner {
         userRepository.save(admin);
 
         logger.info("Seeded initial admin user: {}", normalizedEmail);
+    }
+
+    private void seedDemoGuestIfConfigured(Role userRole) {
+        if (!StringUtils.hasText(demoGuestEmail) || !StringUtils.hasText(demoGuestPassword)) {
+            return;
+        }
+        String normalizedEmail = demoGuestEmail.trim().toLowerCase();
+        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
+            return;
+        }
+        User guest = new User();
+        guest.setFirstName(demoGuestFirstName.trim());
+        guest.setLastName(demoGuestLastName.trim());
+        guest.setEmail(normalizedEmail);
+        guest.setPassword(passwordEncoder.encode(demoGuestPassword));
+        guest.setRoles(Set.of(userRole));
+        userRepository.save(guest);
+        logger.info("Seeded demo guest user: {}", normalizedEmail);
     }
 
     private void seedDemoRoomsIfAbsent() {

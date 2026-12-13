@@ -1,8 +1,75 @@
 import axios from "axios"
 
 export const api = axios.create({
-	baseURL: import.meta.env.VITE_API_URL || "http://localhost:9192"
+	baseURL: import.meta.env.VITE_API_URL || "http://localhost:9192",
+	timeout: 65000
 })
+
+let activeRequests = 0
+let wakeupTimer = null
+let serverStatusState = { status: "idle", startedAt: null }
+const serverStatusListeners = new Set()
+
+const emitServerStatus = (nextState) => {
+	serverStatusState = nextState
+	serverStatusListeners.forEach((listener) => listener(serverStatusState))
+}
+
+export const subscribeServerStatus = (listener) => {
+	serverStatusListeners.add(listener)
+	listener(serverStatusState)
+	return () => {
+		serverStatusListeners.delete(listener)
+	}
+}
+
+const finishTrackedRequest = (isServerReachable) => {
+	activeRequests = Math.max(activeRequests - 1, 0)
+	if (activeRequests === 0 && wakeupTimer) {
+		clearTimeout(wakeupTimer)
+		wakeupTimer = null
+	}
+	if (isServerReachable) {
+		if (serverStatusState.status !== "idle" && serverStatusState.status !== "ready") {
+			emitServerStatus({ status: "ready", startedAt: null })
+		}
+	} else if (activeRequests === 0) {
+		emitServerStatus({ status: "unreachable", startedAt: null })
+	}
+}
+
+api.interceptors.request.use((config) => {
+	activeRequests += 1
+	if (!wakeupTimer && serverStatusState.status !== "waking") {
+		const startedAt = Date.now()
+		wakeupTimer = setTimeout(() => {
+			if (activeRequests > 0) {
+				emitServerStatus({ status: "waking", startedAt })
+			}
+		}, 2500)
+	}
+	return config
+})
+
+api.interceptors.response.use(
+	(response) => {
+		finishTrackedRequest(true)
+		return response
+	},
+	(error) => {
+		finishTrackedRequest(Boolean(error?.response))
+		return Promise.reject(error)
+	}
+)
+
+export async function pingBackendHealth() {
+	try {
+		const response = await api.get("/actuator/health")
+		return response.data
+	} catch (error) {
+		throw new Error(extractErrorMessage(error, "Backend server is still waking up"))
+	}
+}
 
 export const resolveRoomImageSrc = (photo, fallbackSrc = "") => {
 	if (!photo || typeof photo !== "string") {

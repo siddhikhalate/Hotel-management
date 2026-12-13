@@ -7,6 +7,7 @@ import Home from "./components/home/Home"
 import EditRoom from "./components/room/EditRoom"
 import NavBar from "./components/layout/NavBar"
 import Footer from "./components/layout/Footer"
+import ServerWakeupBanner from "./components/common/ServerWakeupBanner"
 import RoomListing from "./components/room/RoomListing"
 import RoomDetails from "./components/room/RoomDetails"
 import Checkout from "./components/bookings/Checkout"
@@ -29,6 +30,7 @@ function App() {
 			<Router>
 				<div className="d-flex flex-column min-vh-100">
 					<NavBar />
+					<ServerWakeupBanner />
 					<main className="flex-grow-1">
 						<Routes>
 							<Route path="/" element={<Home />} />
