@@ -1,9 +1,11 @@
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { Form, Button, Row, Col, Container } from "react-bootstrap"
 import moment from "moment"
-import { getAvailableRooms } from "../utils/ApiFuntions"
+import { getAvailableRooms, getRoomTypes } from "../utils/ApiFuntions"
 import RoomSearchResults from "./RoomSearchResult"
-import RoomTypeSelector from "./RoomTypeSelector"
+import RoomCardSkeleton from "./RoomCardSkeleton"
+
+const FALLBACK_ROOM_TYPES = ["Single", "Double", "Deluxe", "Suite", "Family"]
 
 const RoomSearch = () => {
 	const [searchQuery, setSearchQuery] = useState({
@@ -12,45 +14,67 @@ const RoomSearch = () => {
 		roomType: ""
 	})
 
+	const [roomTypes, setRoomTypes] = useState(FALLBACK_ROOM_TYPES)
 	const [errorMessage, setErrorMessage] = useState("")
 	const [availableRooms, setAvailableRooms] = useState([])
 	const [isLoading, setIsLoading] = useState(false)
+	const [hasSearched, setHasSearched] = useState(false)
 
-	const handleSearch = (e) => {
+	useEffect(() => {
+		getRoomTypes()
+			.then((types) => {
+				if (Array.isArray(types) && types.length > 0) {
+					setRoomTypes(types)
+				}
+			})
+			.catch(() => {
+				setRoomTypes(FALLBACK_ROOM_TYPES)
+			})
+	}, [])
+
+	const handleSearch = async (e) => {
 		e.preventDefault()
-		const checkInMoment = moment(searchQuery.checkInDate)
-		const checkOutMoment = moment(searchQuery.checkOutDate)
+		const checkInMoment = moment(searchQuery.checkInDate, "YYYY-MM-DD", true)
+		const checkOutMoment = moment(searchQuery.checkOutDate, "YYYY-MM-DD", true)
+
 		if (!checkInMoment.isValid() || !checkOutMoment.isValid()) {
-			setErrorMessage("Please enter valid dates")
+			setErrorMessage("Please enter valid check-in and check-out dates.")
 			return
 		}
-		if (!checkOutMoment.isSameOrAfter(checkInMoment)) {
-			setErrorMessage("Check-out date must be after check-in date")
+		if (checkInMoment.isBefore(moment().startOf("day"))) {
+			setErrorMessage("Check-in date cannot be in the past.")
 			return
 		}
+		if (!checkOutMoment.isAfter(checkInMoment)) {
+			setErrorMessage("Check-out date must be after check-in date.")
+			return
+		}
+
+		setErrorMessage("")
 		setIsLoading(true)
-		getAvailableRooms(searchQuery.checkInDate, searchQuery.checkOutDate, searchQuery.roomType)
-			.then((response) => {
-				setAvailableRooms(response.data)
-				setTimeout(() => setIsLoading(false), 2000)
-			})
-			.catch((error) => {
-				console.log(error)
-			})
-			.finally(() => {
-				setIsLoading(false)
-			})
+		setHasSearched(true)
+
+		try {
+			const response = await getAvailableRooms(
+				searchQuery.checkInDate,
+				searchQuery.checkOutDate,
+				searchQuery.roomType
+			)
+			setAvailableRooms(Array.isArray(response.data) ? response.data : [])
+		} catch (error) {
+			setAvailableRooms([])
+			setErrorMessage(error.message || "Error searching for available rooms.")
+		} finally {
+			setIsLoading(false)
+		}
 	}
 
 	const handleInputChange = (e) => {
 		const { name, value } = e.target
-		setSearchQuery({ ...searchQuery, [name]: value })
-		const checkInDate = moment(searchQuery.checkInDate)
-		const checkOutDate = moment(searchQuery.checkOutDate)
-		if (checkInDate.isValid() && checkOutDate.isValid()) {
-			setErrorMessage("")
-		}
+		setSearchQuery((prev) => ({ ...prev, [name]: value }))
+		setErrorMessage("")
 	}
+
 	const handleClearSearch = () => {
 		setSearchQuery({
 			checkInDate: "",
@@ -58,64 +82,108 @@ const RoomSearch = () => {
 			roomType: ""
 		})
 		setAvailableRooms([])
+		setHasSearched(false)
+		setErrorMessage("")
 	}
 
+	const todayStr = moment().format("YYYY-MM-DD")
+
 	return (
-		<>
-			<Container className="shadow mt-n5 mb-5 py-5">
+		<Container className="hero-search-wrapper">
+			<div
+				className="p-4 p-lg-5 bg-white"
+				style={{
+					borderRadius: "var(--radius-lg)",
+					border: "1px solid var(--color-border)",
+					boxShadow: "var(--shadow-card)"
+				}}>
 				<Form onSubmit={handleSearch}>
-					<Row className="justify-content-center">
-						<Col xs={12} md={3}>
-							<Form.Group controlId="checkInDate">
-								<Form.Label>Check-in Date</Form.Label>
+					<Row className="g-3 align-items-end">
+						<Col xs={12} md={6} lg={3}>
+							<Form.Group controlId="searchCheckInDate">
+								<Form.Label className="small fw-semibold text-uppercase" style={{ letterSpacing: "0.06em" }}>
+									Check-in Date
+								</Form.Label>
 								<Form.Control
 									type="date"
 									name="checkInDate"
 									value={searchQuery.checkInDate}
 									onChange={handleInputChange}
-									min={moment().format("YYYY-MM-DD")}
+									min={todayStr}
 								/>
 							</Form.Group>
 						</Col>
-						<Col xs={12} md={3}>
-							<Form.Group controlId="checkOutDate">
-								<Form.Label>Check-out Date</Form.Label>
+						<Col xs={12} md={6} lg={3}>
+							<Form.Group controlId="searchCheckOutDate">
+								<Form.Label className="small fw-semibold text-uppercase" style={{ letterSpacing: "0.06em" }}>
+									Check-out Date
+								</Form.Label>
 								<Form.Control
 									type="date"
 									name="checkOutDate"
 									value={searchQuery.checkOutDate}
 									onChange={handleInputChange}
-									min={moment().format("YYYY-MM-DD")}
+									min={searchQuery.checkInDate || todayStr}
 								/>
 							</Form.Group>
 						</Col>
-						<Col xs={12} md={3}>
-							<Form.Group controlId="roomType">
-								<Form.Label>Room Type</Form.Label>
-								<div className="d-flex">
-									<RoomTypeSelector
-										handleRoomInputChange={handleInputChange}
-										newRoom={searchQuery}
-									/>
-									<Button variant="secondary" type="submit" className="ml-2">
-										Search
-									</Button>
-								</div>
+						<Col xs={12} md={6} lg={3}>
+							<Form.Group controlId="searchRoomType">
+								<Form.Label className="small fw-semibold text-uppercase" style={{ letterSpacing: "0.06em" }}>
+									Room Type
+								</Form.Label>
+								<Form.Select
+									name="roomType"
+									value={searchQuery.roomType}
+									onChange={handleInputChange}>
+									<option value="">All Room Types</option>
+									{roomTypes.map((type) => (
+										<option key={type} value={type}>
+											{type}
+										</option>
+									))}
+								</Form.Select>
 							</Form.Group>
+						</Col>
+						<Col xs={12} md={6} lg={3}>
+							<Button type="submit" className="btn-gold w-100 py-2">
+								Check Availability
+							</Button>
 						</Col>
 					</Row>
 				</Form>
 
-				{isLoading ? (
-					<p className="mt-4">Finding availble rooms....</p>
-				) : availableRooms ? (
-					<RoomSearchResults results={availableRooms} onClearSearch={handleClearSearch} />
-				) : (
-					<p className="mt-4">No rooms available for the selected dates and room type.</p>
+				{errorMessage && (
+					<p className="mt-3 mb-0 fw-medium" style={{ color: "var(--color-error)" }}>
+						{errorMessage}
+					</p>
 				)}
-				{errorMessage && <p className="text-danger">{errorMessage}</p>}
-			</Container>
-		</>
+
+				{isLoading ? (
+					<div className="mt-4">
+						<Row className="g-4">
+							<RoomCardSkeleton count={3} />
+						</Row>
+					</div>
+				) : hasSearched && availableRooms.length === 0 && !errorMessage ? (
+					<div className="mt-4 p-4 text-center rounded" style={{ backgroundColor: "var(--color-ivory)" }}>
+						<p className="mb-2 fw-medium">No rooms available for the selected dates and room type.</p>
+						<Button variant="link" className="p-0" onClick={handleClearSearch}>
+							Clear dates and try again
+						</Button>
+					</div>
+				) : availableRooms.length > 0 ? (
+					<RoomSearchResults
+						results={availableRooms}
+						onClearSearch={handleClearSearch}
+						searchDates={{
+							checkInDate: searchQuery.checkInDate,
+							checkOutDate: searchQuery.checkOutDate
+						}}
+					/>
+				) : null}
+			</div>
+		</Container>
 	)
 }
 

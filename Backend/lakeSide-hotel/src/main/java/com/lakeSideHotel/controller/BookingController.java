@@ -1,108 +1,112 @@
 package com.lakeSideHotel.controller;
 
-import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.parameters.P;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.lakeSideHotel.exception.InvalidBookingRequestException;
-import com.lakeSideHotel.exception.ResourceNotFoundException;
-import com.lakeSideHotel.model.BookedRoom;
-import com.lakeSideHotel.model.Room;
+import com.lakeSideHotel.request.BookingRequest;
+import com.lakeSideHotel.response.AdminStatsResponse;
 import com.lakeSideHotel.response.BookingResponse;
-import com.lakeSideHotel.response.RoomResponse;
+import com.lakeSideHotel.response.PageResponse;
 import com.lakeSideHotel.service.IBookingService;
-import com.lakeSideHotel.service.IRoomService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-
-
-
-
 
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/bookings")
+@Tag(name = "Bookings", description = "Reservation creation, lookup, and cancellation")
 public class BookingController {
-	private final IBookingService bookingService;
-    private final IRoomService roomService;
 
+    private final IBookingService bookingService;
+
+    @Operation(summary = "Get all bookings (Admin only)")
     @GetMapping("/all-bookings")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
-    public ResponseEntity<List<BookingResponse>> getAllBookings(){
-        List<BookedRoom> bookings = bookingService.getAllBookings();
-        List<BookingResponse> bookingResponses = new ArrayList<>();
-        for (BookedRoom booking : bookings){
-            BookingResponse bookingResponse = getBookingResponse(booking);
-            bookingResponses.add(bookingResponse);
-        }
-        return ResponseEntity.ok(bookingResponses);
+    public ResponseEntity<List<BookingResponse>> getAllBookings() {
+        return ResponseEntity.ok(bookingService.getAllBookingResponses());
     }
 
+    @Operation(summary = "Get paginated bookings (Admin only)")
+    @GetMapping("/paged")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<PageResponse<BookingResponse>> getPagedBookings(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "bookingId") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir) {
+        return ResponseEntity.ok(bookingService.getAllBookingsPaged(page, size, sortBy, sortDir));
+    }
+
+    @Operation(summary = "Get admin revenue and occupancy metrics (Admin only)")
+    @GetMapping("/admin/stats")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<AdminStatsResponse> getAdminStats() {
+        return ResponseEntity.ok(bookingService.getAdminDashboardStats());
+    }
+
+    @Operation(summary = "Create a booking for a room")
     @PostMapping("/room/{roomId}/booking")
-    public ResponseEntity<?> saveBooking(@PathVariable Long roomId,
-                                         @RequestBody BookedRoom bookingRequest){
-        try{
-            String confirmationCode = bookingService.saveBooking(roomId, bookingRequest);
-            return ResponseEntity.ok(
-                    "Room booked successfully, Your booking confirmation code is :"+confirmationCode);
-
-        }catch (InvalidBookingRequestException e){
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<String> saveBooking(
+            @PathVariable Long roomId,
+            @Valid @RequestBody BookingRequest bookingRequest,
+            Authentication authentication) {
+        String confirmationCode = bookingService.saveBooking(
+                roomId,
+                bookingRequest,
+                authentication.getName(),
+                isAdmin(authentication));
+        return ResponseEntity.ok(
+                "Room booked successfully, Your booking confirmation code is :" + confirmationCode);
     }
 
+    @Operation(summary = "Look up a booking by confirmation code")
     @GetMapping("/confirmation/{confirmationCode}")
-    public ResponseEntity<?> getBookingByConfirmationCode(@PathVariable String confirmationCode){
-        try{
-            BookedRoom booking = bookingService.findByBookingConfirmationCode(confirmationCode);
-            BookingResponse bookingResponse = getBookingResponse(booking);
-            return ResponseEntity.ok(bookingResponse);
-        }catch (ResourceNotFoundException ex){
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
-        }
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<BookingResponse> getBookingByConfirmationCode(
+            @PathVariable String confirmationCode,
+            Authentication authentication) {
+        return ResponseEntity.ok(bookingService.getBookingResponseByConfirmationCode(
+                confirmationCode,
+                authentication.getName(),
+                isAdmin(authentication)));
     }
 
+    @Operation(summary = "Get bookings for a user email")
     @GetMapping("/user/{email}/bookings")
-    public ResponseEntity<List<BookingResponse>> getBookingsByUserEmail(@PathVariable String email) {
-        List<BookedRoom> bookings = bookingService.getBookingsByUserEmail(email);
-        List<BookingResponse> bookingResponses = new ArrayList<>();
-        for (BookedRoom booking : bookings) {
-            BookingResponse bookingResponse = getBookingResponse(booking);
-            bookingResponses.add(bookingResponse);
-        }
-        return ResponseEntity.ok(bookingResponses);
+    @PreAuthorize("hasRole('ROLE_ADMIN') or #email.equalsIgnoreCase(authentication.name)")
+    public ResponseEntity<List<BookingResponse>> getBookingsByUserEmail(
+            @PathVariable @P("email") String email) {
+        return ResponseEntity.ok(bookingService.getBookingResponsesByUserEmail(email));
     }
 
+    @Operation(summary = "Cancel a booking")
     @DeleteMapping("/booking/{bookingId}/delete")
-    public void cancelBooking(@PathVariable Long bookingId){
-        bookingService.cancelBooking(bookingId);
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> cancelBooking(
+            @PathVariable Long bookingId,
+            Authentication authentication) {
+        bookingService.cancelBooking(bookingId, authentication.getName(), isAdmin(authentication));
+        return ResponseEntity.noContent().build();
     }
 
-    private BookingResponse getBookingResponse(BookedRoom booking) {
-        Room theRoom = roomService.getRoomById(booking.getRoom().getId()).get();
-        RoomResponse room = new RoomResponse(
-                theRoom.getId(),
-                theRoom.getRoomType(),
-                theRoom.getRoomPrice());
-        return new BookingResponse(
-                booking.getBookingId(), booking.getCheckInDate(),
-                booking.getCheckOutDate(),booking.getGuestFullName(),
-                booking.getGuestEmail(), booking.getNumOfAdults(),
-                booking.getNumOfChildren(), booking.getTotalNumOfGuest(),
-                booking.getBookingConfirmationCode(), room);
+    private boolean isAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(auth -> "ROLE_ADMIN".equals(auth.getAuthority()));
     }
- 
 }
-	    
-
-	

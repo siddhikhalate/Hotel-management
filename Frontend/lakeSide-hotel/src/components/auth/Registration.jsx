@@ -36,84 +36,84 @@ const Registration = () => {
 	}
 
 	return (
-		<section className="container col-6 mt-5 mb-5">
-			{errorMessage && <p className="alert alert-danger">{errorMessage}</p>}
-			{successMessage && <p className="alert alert-success">{successMessage}</p>}
+		<section className="container py-5">
+			<div className="row justify-content-center">
+				<div className="col-12 col-md-8 col-lg-5">
+					<div className="luxury-card p-4 p-md-5">
+						{errorMessage && <p className="alert alert-danger">{errorMessage}</p>}
+						{successMessage && <p className="alert alert-success">{successMessage}</p>}
 
-			<h2>Register</h2>
-			<form onSubmit={handleRegistration}>
-				<div className="mb-3 row">
-					<label htmlFor="firstName" className="col-sm-2 col-form-label">
-						first Name
-					</label>
-					<div className="col-sm-10">
-						<input
-							id="firstName"
-							name="firstName"
-							type="text"
-							className="form-control"
-							value={registration.firstName}
-							onChange={handleInputChange}
-						/>
+						<h2 className="font-display mb-4">Create Account</h2>
+						<form onSubmit={handleRegistration}>
+							<div className="mb-3">
+								<label htmlFor="firstName" className="form-label small fw-semibold text-uppercase">
+									First Name
+								</label>
+								<input
+									id="firstName"
+									name="firstName"
+									type="text"
+									required
+									className="form-control"
+									value={registration.firstName}
+									onChange={handleInputChange}
+								/>
+							</div>
+
+							<div className="mb-3">
+								<label htmlFor="lastName" className="form-label small fw-semibold text-uppercase">
+									Last Name
+								</label>
+								<input
+									id="lastName"
+									name="lastName"
+									type="text"
+									required
+									className="form-control"
+									value={registration.lastName}
+									onChange={handleInputChange}
+								/>
+							</div>
+
+							<div className="mb-3">
+								<label htmlFor="email" className="form-label small fw-semibold text-uppercase">
+									Email
+								</label>
+								<input
+									id="email"
+									name="email"
+									type="email"
+									required
+									className="form-control"
+									value={registration.email}
+									onChange={handleInputChange}
+								/>
+							</div>
+
+							<div className="mb-4">
+								<label htmlFor="password" className="form-label small fw-semibold text-uppercase">
+									Password
+								</label>
+								<input
+									type="password"
+									required
+									className="form-control"
+									id="password"
+									name="password"
+									value={registration.password}
+									onChange={handleInputChange}
+								/>
+							</div>
+							<button type="submit" className="btn btn-hotel w-100 py-2 mb-3">
+								Register
+							</button>
+							<div className="text-center small">
+								Already have an account? <Link to={"/login"}>Login</Link>
+							</div>
+						</form>
 					</div>
 				</div>
-
-				<div className="mb-3 row">
-					<label htmlFor="lastName" className="col-sm-2 col-form-label">
-						Last Name
-					</label>
-					<div className="col-sm-10">
-						<input
-							id="lastName"
-							name="lastName"
-							type="text"
-							className="form-control"
-							value={registration.lastName}
-							onChange={handleInputChange}
-						/>
-					</div>
-				</div>
-
-				<div className="mb-3 row">
-					<label htmlFor="email" className="col-sm-2 col-form-label">
-						Email
-					</label>
-					<div className="col-sm-10">
-						<input
-							id="email"
-							name="email"
-							type="email"
-							className="form-control"
-							value={registration.email}
-							onChange={handleInputChange}
-						/>
-					</div>
-				</div>
-
-				<div className="mb-3 row">
-					<label htmlFor="password" className="col-sm-2 col-form-label">
-						Password
-					</label>
-					<div className="col-sm-10">
-						<input
-							type="password"
-							className="form-control"
-							id="password"
-							name="password"
-							value={registration.password}
-							onChange={handleInputChange}
-						/>
-					</div>
-				</div>
-				<div className="mb-3">
-					<button type="submit" className="btn btn-hotel" style={{ marginRight: "10px" }}>
-						Register
-					</button>
-					<span style={{ marginLeft: "10px" }}>
-						Already have an account? <Link to={"/login"}>Login</Link>
-					</span>
-				</div>
-			</form>
+			</div>
 		</section>
 	)
 }

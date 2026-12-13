@@ -105,6 +105,7 @@ const ExistingRooms = () => {
 							</Col>
 						</Row>
 
+						<div className="table-responsive">
 						<table className="table table-bordered table-hover">
 							<thead>
 								<tr className="text-center">
@@ -140,6 +141,7 @@ const ExistingRooms = () => {
 								))}
 							</tbody>
 						</table>
+						</div>
 						<RoomPaginator
 							currentPage={currentPage}
 							totalPages={calculateTotalPages(filteredRooms, roomsPerPage, rooms)}

@@ -1,104 +1,130 @@
-import React,{useEffect, useState} from "react"
+import React, { useEffect, useState } from "react"
+import { Col, Container, Row } from "react-bootstrap"
+import { Link, useParams } from "react-router-dom"
+import { FaArrowLeft, FaCar, FaParking, FaTshirt, FaTv, FaUtensils, FaWifi, FaWineGlassAlt } from "react-icons/fa"
 import BookingForm from "./BookingForm"
-import{ FaUtensils, FaWifi, FaTv, FaWineGlassAlt, FaParking, FaCar, FaTshirt } from "react-icons/fa"
-import { useParams } from "react-router-dom"
+import RoomImage from "../common/RoomImage"
 import { getRoomById } from "../utils/ApiFuntions"
-import RoomCarousel from "../common/RoomCarousel"
-
+import { findRoomCatalogEntry, formatINR, getRoomImages } from "../../data/roomImages"
 
 const Checkout = () => {
 	const [error, setError] = useState(null)
 	const [isLoading, setIsLoading] = useState(true)
-	const [roomInfo, setRoomInfo] = useState({
-		photo: "",
-		roomType: "",
-		roomPrice: ""
-	})
+	const [roomInfo, setRoomInfo] = useState(null)
 
 	const { roomId } = useParams()
 
 	useEffect(() => {
-		setTimeout(() => {
-			getRoomById(roomId)
-				.then((response) => {
-					setRoomInfo(response)
-					setIsLoading(false)
-				})
-				.catch((error) => {
-					setError(error)
-					setIsLoading(false)
-				})
-		}, 1000)
+		let isMounted = true
+		setIsLoading(true)
+		getRoomById(roomId)
+			.then((response) => {
+				if (!isMounted) return
+				setRoomInfo(response)
+				setError(null)
+			})
+			.catch((err) => {
+				if (!isMounted) return
+				setError(err.message || "Unable to load room information.")
+			})
+			.finally(() => {
+				if (isMounted) setIsLoading(false)
+			})
+
+		return () => {
+			isMounted = false
+		}
 	}, [roomId])
 
+	const gallery = roomInfo ? getRoomImages(roomInfo) : []
+	const media = roomInfo ? { primary: gallery[0], catalogEntry: findRoomCatalogEntry(roomInfo) } : null
+	const displayTitle = roomInfo?.title || media?.catalogEntry?.title || roomInfo?.roomType || "Room"
+
 	return (
-		<div>
-			<section className="container">
-				<div className="row">
-					<div className="col-md-4 mt-5 mb-5">
+		<section className="bg-ivory py-5">
+			<Container>
+				<div className="mb-4">
+					<Link
+						to={`/rooms/${roomId}`}
+						className="text-decoration-none d-inline-flex align-items-center gap-2 fw-semibold small"
+						style={{ color: "var(--color-navy)" }}>
+						<FaArrowLeft />
+						Back to Room Details
+					</Link>
+				</div>
+
+				<Row className="g-4 align-items-start">
+					<Col lg={4}>
 						{isLoading ? (
-							<p>Loading room information...</p>
+							<div className="luxury-card p-3">
+								<div className="skeleton-shimmer mb-3" style={{ aspectRatio: "16 / 10" }} />
+								<div className="skeleton-shimmer mb-2" style={{ height: "24px", width: "70%" }} />
+								<div className="skeleton-shimmer" style={{ height: "120px", width: "100%" }} />
+							</div>
 						) : error ? (
-							<p>{error}</p>
+							<div className="alert alert-danger">{error}</div>
 						) : (
-							<div className="room-info">
-								<img
-									src={`data:image/png;base64,${roomInfo.photo}`}
-									alt="Room photo"
-									style={{ width: "100%", height: "200px" }}
+							<div className="luxury-card overflow-hidden sticky-desktop">
+								<RoomImage
+									eager={true}
+									onlineUrl={media.primary.onlineUrl}
+									localPath={media.primary.localPath}
+									fallbackPath={media.primary.fallbackPath}
+									alt={displayTitle}
+									aspectRatio="16 / 10"
 								/>
-								<table className="table table-bordered">
-									<tbody>
-										<tr>
-											<th>Room Type:</th>
-											<td>{roomInfo.roomType}</td>
-										</tr>
-										<tr>
-											<th>Price per night:</th>
-											<td>${roomInfo.roomPrice}</td>
-										</tr>
-										<tr>
-											<th>Room Service:</th>
-											<td>
-												<ul className="list-unstyled">
-													<li>
-														<FaWifi /> Wifi
-													</li>
-													<li>
-														<FaTv /> Netfilx Premium
-													</li>
-													<li>
-														<FaUtensils /> Breakfast
-													</li>
-													<li>
-														<FaWineGlassAlt /> Mini bar refreshment
-													</li>
-													<li>
-														<FaCar /> Car Service
-													</li>
-													<li>
-														<FaParking /> Parking Space
-													</li>
-													<li>
-														<FaTshirt /> Laundry
-													</li>
-												</ul>
-											</td>
-										</tr>
-									</tbody>
-								</table>
+								<div className="p-4">
+									<span className="badge-luxury mb-2">{roomInfo.roomType}</span>
+									<h3 className="font-display mb-2" style={{ fontSize: "1.35rem" }}>
+										{displayTitle}
+									</h3>
+									<div className="mb-3">
+										<span className="room-price room-price-accent">
+											{formatINR(roomInfo.roomPrice)}
+										</span>
+										<span className="small ms-1">/ night</span>
+									</div>
+
+									<hr style={{ borderColor: "var(--color-border)" }} />
+
+									<h6 className="small text-uppercase fw-bold mb-3" style={{ letterSpacing: "0.08em" }}>
+										Included Services
+									</h6>
+									<ul className="list-unstyled d-flex flex-column gap-2 small mb-0">
+										<li className="d-flex align-items-center gap-2">
+											<FaWifi style={{ color: "var(--color-gold)" }} /> High-Speed Wi-Fi
+										</li>
+										<li className="d-flex align-items-center gap-2">
+											<FaTv style={{ color: "var(--color-gold)" }} /> Smart TV &amp; Streaming
+										</li>
+										<li className="d-flex align-items-center gap-2">
+											<FaUtensils style={{ color: "var(--color-gold)" }} /> Complimentary Breakfast
+										</li>
+										<li className="d-flex align-items-center gap-2">
+											<FaWineGlassAlt style={{ color: "var(--color-gold)" }} /> In-Room Refreshments
+										</li>
+										<li className="d-flex align-items-center gap-2">
+											<FaCar style={{ color: "var(--color-gold)" }} /> Chauffeur on Request
+										</li>
+										<li className="d-flex align-items-center gap-2">
+											<FaParking style={{ color: "var(--color-gold)" }} /> Valet Parking
+										</li>
+										<li className="d-flex align-items-center gap-2">
+											<FaTshirt style={{ color: "var(--color-gold)" }} /> Express Laundry
+										</li>
+									</ul>
+								</div>
 							</div>
 						)}
-					</div>
-					<div className="col-md-8">
+					</Col>
+
+					<Col lg={8}>
 						<BookingForm />
-					</div>
-				</div>
-			</section>
-			<div className="container">
-				<RoomCarousel />
-			</div>
-		</div>
+					</Col>
+				</Row>
+			</Container>
+		</section>
 	)
 }
+
 export default Checkout

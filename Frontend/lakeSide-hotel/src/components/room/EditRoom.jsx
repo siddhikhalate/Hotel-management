@@ -1,6 +1,6 @@
-import React ,{useEffect, useState} from "react"
-import { getRoomById, updateRoom } from "../utils/ApiFuntions"
-import { Link,useParams } from "react-router-dom"
+import React, { useEffect, useState } from "react"
+import { getRoomById, resolveRoomImageSrc, updateRoom } from "../utils/ApiFuntions"
+import { Link, useParams } from "react-router-dom"
 
 
 
@@ -118,7 +118,7 @@ const EditRoom = () => {
 							/>
 							{imagePreview && (
 								<img
-									src={`data:image/jpeg;base64,${imagePreview}`}
+									src={resolveRoomImageSrc(imagePreview)}
 									alt="Room preview"
 									style={{ maxWidth: "400px", maxHeight: "400" }}
 									className="mt-3"

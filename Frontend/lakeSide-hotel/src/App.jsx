@@ -1,64 +1,133 @@
 import React from "react"
-
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
-
-// import './App.css'
-import AddRoom from './components/room/AddRoom'
-import ExistingRooms from './components/room/ExistingRooms';
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom"
-import Home from './components/home/Home';
-import EditRoom from './components/room/EditRoom';
-import NavBar from "./components/layout/NavBar";
-import Footer from "./components/layout/Footer";
-import RoomListing from "./components/room/RoomListing";
-import Checkout from "./components/bookings/Checkout";
+
+import AddRoom from "./components/room/AddRoom"
+import ExistingRooms from "./components/room/ExistingRooms"
+import Home from "./components/home/Home"
+import EditRoom from "./components/room/EditRoom"
+import NavBar from "./components/layout/NavBar"
+import Footer from "./components/layout/Footer"
+import ServerWakeupBanner from "./components/common/ServerWakeupBanner"
+import RoomListing from "./components/room/RoomListing"
+import RoomDetails from "./components/room/RoomDetails"
+import Checkout from "./components/bookings/Checkout"
 import Admin from "./components/admin/Admin"
-import BookingSuccess from "./components/bookings/BookingSuccess";
-import Bookings from "./components/bookings/Bookings";
+import BookingSuccess from "./components/bookings/BookingSuccess"
+import Bookings from "./components/bookings/Bookings"
 import FindBooking from "./components/bookings/FindBooking"
-import Login from "./components/auth/Login";
-import Registration from "./components/auth/Registration";
-import Profile from "./components/auth/Profile";
-import { AuthProvider } from "./components/auth/AuthProvider";
-import RequireAuth from "./components/auth/RequireAuth";
+import Login from "./components/auth/Login"
+import Registration from "./components/auth/Registration"
+import Profile from "./components/auth/Profile"
+import Logout from "./components/auth/Logout"
+import MyBookings from "./components/bookings/MyBookings"
+import { AuthProvider } from "./components/auth/AuthProvider"
+import RequireAuth from "./components/auth/RequireAuth"
+import RequireAdmin from "./components/auth/RequireAdmin"
 
 function App() {
 	return (
 		<AuthProvider>
-			<main>
-				<Router>
+			<Router>
+				<div className="d-flex flex-column min-vh-100">
 					<NavBar />
-					<Routes>
-						<Route path="/" element={<Home />} />
-						<Route path="/edit-room/:roomId" element={<EditRoom />} />
-						<Route path="/existing-rooms" element={<ExistingRooms />} />
-						<Route path="/add-room" element={<AddRoom />} />
+					<ServerWakeupBanner />
+					<main className="flex-grow-1">
+						<Routes>
+							<Route path="/" element={<Home />} />
+							<Route
+								path="/edit-room/:roomId"
+								element={
+									<RequireAdmin>
+										<EditRoom />
+									</RequireAdmin>
+								}
+							/>
+							<Route
+								path="/existing-rooms"
+								element={
+									<RequireAdmin>
+										<ExistingRooms />
+									</RequireAdmin>
+								}
+							/>
+							<Route
+								path="/add-room"
+								element={
+									<RequireAdmin>
+										<AddRoom />
+									</RequireAdmin>
+								}
+							/>
 
-						<Route
-							path="/book-room/:roomId"
-							element={
-								<RequireAuth>
-									<Checkout />
-								</RequireAuth>
-							}
-						/>
-						<Route path="/browse-all-rooms" element={<RoomListing />} />
+							<Route
+								path="/book-room/:roomId"
+								element={
+									<RequireAuth>
+										<Checkout />
+									</RequireAuth>
+								}
+							/>
+							<Route path="/browse-all-rooms" element={<RoomListing />} />
+							<Route path="/rooms/:roomId" element={<RoomDetails />} />
 
-						<Route path="/admin" element={<Admin />} />
-						<Route path="/booking-success" element={<BookingSuccess />} />
-						<Route path="/existing-bookings" element={<Bookings />} />
-						<Route path="/find-booking" element={<FindBooking />} />
+							<Route
+								path="/admin"
+								element={
+									<RequireAdmin>
+										<Admin />
+									</RequireAdmin>
+								}
+							/>
+							<Route
+								path="/booking-success"
+								element={
+									<RequireAuth>
+										<BookingSuccess />
+									</RequireAuth>
+								}
+							/>
+							<Route
+								path="/existing-bookings"
+								element={
+									<RequireAdmin>
+										<Bookings />
+									</RequireAdmin>
+								}
+							/>
+							<Route
+								path="/find-booking"
+								element={
+									<RequireAuth>
+										<FindBooking />
+									</RequireAuth>
+								}
+							/>
+							<Route
+								path="/my-bookings"
+								element={
+									<RequireAuth>
+										<MyBookings />
+									</RequireAuth>
+								}
+							/>
 
-						<Route path="/login" element={<Login />} />
-						<Route path="/register" element={<Registration />} />
+							<Route path="/login" element={<Login />} />
+							<Route path="/register" element={<Registration />} />
 
-						<Route path="/profile" element={<Profile />} />
-						<Route path="/logout" element={<FindBooking />} />
-					</Routes>
-				</Router>
-				<Footer />
-			</main>
+							<Route
+								path="/profile"
+								element={
+									<RequireAuth>
+										<Profile />
+									</RequireAuth>
+								}
+							/>
+							<Route path="/logout" element={<Logout />} />
+						</Routes>
+					</main>
+					<Footer />
+				</div>
+			</Router>
 		</AuthProvider>
 	)
 }

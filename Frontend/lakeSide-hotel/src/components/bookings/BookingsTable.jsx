@@ -1,21 +1,17 @@
-import {parseISO } from "date-fns"
-import React, {useState, useEffect } from "react"
+import { parseISO } from "date-fns"
+import React, { useState, useEffect } from "react"
 import DateSlider from "../common/DateSlider"
-
-
 
 const BookingsTable = ({ bookingInfo, handleBookingCancellation }) => {
 	const [filteredBookings, setFilteredBookings] = useState(bookingInfo)
 
-	const filterBooknigs = (startDate, endDate) => {
+	const filterBookings = (startDate, endDate) => {
 		let filtered = bookingInfo
 		if (startDate && endDate) {
 			filtered = bookingInfo.filter((booking) => {
-				const bookingStarDate = parseISO(booking.checkInDate)
+				const bookingStartDate = parseISO(booking.checkInDate)
 				const bookingEndDate = parseISO(booking.checkOutDate)
-				return (
-					bookingStarDate >= startDate && bookingEndDate <= endDate && bookingEndDate > startDate
-				)
+				return bookingStartDate < endDate && bookingEndDate > startDate
 			})
 		}
 		setFilteredBookings(filtered)
@@ -26,9 +22,10 @@ const BookingsTable = ({ bookingInfo, handleBookingCancellation }) => {
 	}, [bookingInfo])
 
 	return (
-		<section className="p-6">
-			<DateSlider onDateChange={filterBooknigs} onFilterChange={filterBooknigs} />
-			<table className="table table-bordered table-hover shadow">
+		<section className="container py-4">
+			<DateSlider onDateChange={filterBookings} onFilterChange={filterBookings} />
+			<div className="table-responsive">
+				<table className="table table-bordered table-hover shadow">
 				<thead>
 					<tr>
 						<th>S/N</th>
@@ -41,19 +38,18 @@ const BookingsTable = ({ bookingInfo, handleBookingCancellation }) => {
 						<th>Guest Email</th>
 						<th>Adults</th>
 						<th>Children</th>
-						<th>Total Guest</th>
+						<th>Total Guests</th>
 						<th>Confirmation Code</th>
-						<th colSpan={2}>Actions</th>
+						<th>Actions</th>
 					</tr>
 				</thead>
 				<tbody className="text-center">
 					{filteredBookings.map((booking, index) => (
 						<tr key={booking.id}>
 							<td>{index + 1}</td>
-							<td>{booking.bookingId}</td>
 							<td>{booking.id}</td>
-							<td>{booking.room.id}</td>
-							<td>{booking.room.roomType}</td>
+							<td>{booking.room?.id}</td>
+							<td>{booking.room?.roomType}</td>
 							<td>{booking.checkInDate}</td>
 							<td>{booking.checkOutDate}</td>
 							<td>{booking.guestFullName}</td>
@@ -73,7 +69,10 @@ const BookingsTable = ({ bookingInfo, handleBookingCancellation }) => {
 					))}
 				</tbody>
 			</table>
-			{filterBooknigs.length === 0 && <p> No booking found for the selected dates</p>}
+			</div>
+			{filteredBookings.length === 0 && (
+				<p className="text-center mt-3">No booking found for the selected dates</p>
+			)}
 		</section>
 	)
 }

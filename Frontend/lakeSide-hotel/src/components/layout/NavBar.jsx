@@ -1,24 +1,35 @@
-import React, { useContext, useState } from "react"
+import React, { useState } from "react"
 import { NavLink, Link } from "react-router-dom"
 import Logout from "../auth/Logout"
-
-
+import { useAuth } from "../auth/AuthProvider"
 
 const NavBar = () => {
 	const [showAccount, setShowAccount] = useState(false)
+	const { isAuthenticated, isAdmin, userEmail } = useAuth()
 
-	const handleAccountClick = () => {
-		setShowAccount(!showAccount)
-	}
-
-	const isLoggedIn = localStorage.getItem("token")
-	const userRole = localStorage.getItem("userRole")
+	const closeDropdown = () => setShowAccount(false)
 
 	return (
-		<nav className="navbar navbar-expand-lg bg-body-tertiary px-5 shadow mt-5 sticky-top">
+		<nav className="navbar navbar-expand-lg sticky-top py-3 px-3 px-lg-5">
 			<div className="container-fluid">
-				<Link to={"/"} className="navbar-brand">
-					<span className="hotel-color">lakeSide Hotel</span>
+				<Link to="/" className="navbar-brand d-flex align-items-center gap-2">
+					<span
+						aria-hidden="true"
+						style={{
+							display: "inline-flex",
+							alignItems: "center",
+							justifyContent: "center",
+							width: "32px",
+							height: "32px",
+							borderRadius: "8px",
+							backgroundColor: "var(--color-navy)",
+							color: "var(--color-gold)",
+							fontSize: "0.95rem",
+							fontWeight: 700
+						}}>
+						LS
+					</span>
+					<span>LakeSide Hotel</span>
 				</Link>
 
 				<button
@@ -33,54 +44,73 @@ const NavBar = () => {
 				</button>
 
 				<div className="collapse navbar-collapse" id="navbarScroll">
-					<ul className="navbar-nav me-auto my-2 my-lg-0 navbar-nav-scroll">
+					<ul className="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-lg-2">
 						<li className="nav-item">
-							<NavLink className="nav-link" aria-current="page" to={"/browse-all-rooms"}>
-								Browse all rooms
+							<NavLink className="nav-link" end to="/">
+								Home
 							</NavLink>
 						</li>
-
-						{isLoggedIn && userRole === "ROLE_ADMIN" && (
+						<li className="nav-item">
+							<NavLink className="nav-link" to="/browse-all-rooms">
+								Rooms
+							</NavLink>
+						</li>
+						{isAuthenticated && (
 							<li className="nav-item">
-								<NavLink className="nav-link" aria-current="page" to={"/admin"}>
+								<NavLink className="nav-link" to="/my-bookings">
+									My Bookings
+								</NavLink>
+							</li>
+						)}
+						<li className="nav-item">
+							<NavLink className="nav-link" to="/find-booking">
+								Find Booking
+							</NavLink>
+						</li>
+						{isAdmin && (
+							<li className="nav-item">
+								<NavLink className="nav-link" to="/admin">
 									Admin
 								</NavLink>
 							</li>
 						)}
 					</ul>
 
-					<ul className="d-flex navbar-nav">
-						<li className="nav-item">
-							<NavLink className="nav-link" to={"/find-booking"}>
-								Find my booking
-							</NavLink>
-						</li>
-
+					<ul className="navbar-nav ms-auto align-items-lg-center gap-2">
 						<li className="nav-item dropdown">
-							<a
-								className={`nav-link dropdown-toggle ${showAccount ? "show" : ""}`}
-								href="#"
-								role="button"
-								data-bs-toggle="dropdown"
-								aria-expanded="false"
-								onClick={handleAccountClick}>
-								{" "}
-								Account
-							</a>
+							<button
+								type="button"
+								className={`btn btn-outline-luxury btn-sm dropdown-toggle ${showAccount ? "show" : ""}`}
+								aria-expanded={showAccount}
+								onClick={() => setShowAccount((prev) => !prev)}>
+								{isAuthenticated && userEmail ? userEmail.split("@")[0] : "Account"}
+							</button>
 
 							<ul
-								className={`dropdown-menu ${showAccount ? "show" : ""}`}
-								aria-labelledby="navbarDropdown">
-								{isLoggedIn ? (
-									<Logout />
+								className={`dropdown-menu dropdown-menu-end shadow-sm border ${showAccount ? "show" : ""}`}
+								style={{ borderColor: "var(--color-border)" }}>
+								{isAuthenticated ? (
+									<Logout onAction={closeDropdown} />
 								) : (
-									<li>
-										<Link className="dropdown-item" to={"/login"}>
-											Login
-										</Link>
-									</li>
+									<>
+										<li>
+											<Link className="dropdown-item" to="/login" onClick={closeDropdown}>
+												Login
+											</Link>
+										</li>
+										<li>
+											<Link className="dropdown-item" to="/register" onClick={closeDropdown}>
+												Register
+											</Link>
+										</li>
+									</>
 								)}
 							</ul>
+						</li>
+						<li className="nav-item d-none d-lg-block">
+							<Link to="/browse-all-rooms" className="btn btn-gold btn-sm px-3 py-2">
+								Reserve Now
+							</Link>
 						</li>
 					</ul>
 				</div>

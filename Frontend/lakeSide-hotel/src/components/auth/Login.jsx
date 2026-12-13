@@ -15,6 +15,7 @@ const Login = () => {
 	const auth = useAuth()
 	const location = useLocation()
 	const redirectUrl = location.state?.path || "/"
+	const bookingState = location.state?.bookingState || undefined
 
 	const handleInputChange = (e) => {
 		setLogin({ ...login, [e.target.name]: e.target.value })
@@ -26,7 +27,7 @@ const Login = () => {
 		if (success) {
 			const token = success.token
 			auth.handleLogin(token)
-			navigate(redirectUrl, { replace: true })
+			navigate(redirectUrl, { replace: true, state: bookingState })
 		} else {
 			setErrorMessage("Invalid username or password. Please try again.")
 		}
@@ -36,51 +37,53 @@ const Login = () => {
 	}
 
 	return (
-		<section className="container col-6 mt-5 mb-5">
-			{errorMessage && <p className="alert alert-danger">{errorMessage}</p>}
-			<h2>Login</h2>
-			<form onSubmit={handleSubmit}>
-				<div className="row mb-3">
-					<label htmlFor="email" className="col-sm-2 col-form-label">
-						Email
-					</label>
-					<div>
-						<input
-							id="email"
-							name="email"
-							type="email"
-							className="form-control"
-							value={login.email}
-							onChange={handleInputChange}
-						/>
+		<section className="container py-5">
+			<div className="row justify-content-center">
+				<div className="col-12 col-md-8 col-lg-5">
+					<div className="luxury-card p-4 p-md-5">
+						{errorMessage && <p className="alert alert-danger">{errorMessage}</p>}
+						<h2 className="font-display mb-4">Sign In</h2>
+						<form onSubmit={handleSubmit}>
+							<div className="mb-3">
+								<label htmlFor="email" className="form-label small fw-semibold text-uppercase">
+									Email
+								</label>
+								<input
+									id="email"
+									name="email"
+									type="email"
+									required
+									className="form-control"
+									value={login.email}
+									onChange={handleInputChange}
+								/>
+							</div>
+
+							<div className="mb-4">
+								<label htmlFor="password" className="form-label small fw-semibold text-uppercase">
+									Password
+								</label>
+								<input
+									id="password"
+									name="password"
+									type="password"
+									required
+									className="form-control"
+									value={login.password}
+									onChange={handleInputChange}
+								/>
+							</div>
+
+							<button type="submit" className="btn btn-hotel w-100 py-2 mb-3">
+								Login
+							</button>
+							<div className="text-center small">
+								Don&apos;t have an account yet? <Link to={"/register"}>Register</Link>
+							</div>
+						</form>
 					</div>
 				</div>
-
-				<div className="row mb-3">
-					<label htmlFor="password" className="col-sm-2 col-form-label">
-						Password
-					</label>
-					<div>
-						<input
-							id="password"
-							name="password"
-							type="password"
-							className="form-control"
-							value={login.password}
-							onChange={handleInputChange}
-						/>
-					</div>
-				</div>
-
-				<div className="mb-3">
-					<button type="submit" className="btn btn-hotel" style={{ marginRight: "10px" }}>
-						Login
-					</button>
-					<span style={{ marginLeft: "10px" }}>
-						Don't' have an account yet?<Link to={"/register"}> Register</Link>
-					</span>
-				</div>
-			</form>
+			</div>
 		</section>
 	)
 }
