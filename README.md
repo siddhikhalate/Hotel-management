@@ -224,7 +224,18 @@ Hotel-app/
 
 ## Local Setup (Windows / macOS / Linux)
 
-### Prerequisites
+### Option A: One-Command Setup with Docker Compose
+```powershell
+Copy-Item .env.example .env   # macOS/Linux: cp .env.example .env
+docker compose up --build
+```
+- Check backend health: `GET http://localhost:9192/actuator/health` -> `{"status":"UP"}`
+- Swagger UI: `http://localhost:9192/swagger-ui.html`
+- Frontend: `http://localhost:5173`
+*(To run only Postgres + Backend without the frontend container: `docker compose up --build postgres backend`.)*
+
+### Option B: Manual Local Setup (Without Docker)
+#### Prerequisites
 - **Java 17** (`java -version`)
 - **PostgreSQL 16** running locally on port `5432`
 - **Node.js 18+** (`node -v`)
