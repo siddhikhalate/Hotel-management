@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { Form, Button, Row, Col, Container } from "react-bootstrap"
-import moment from "moment"
+import dayjs from "../utils/dayjsConfig"
 import { getAvailableRooms, getRoomTypes } from "../utils/ApiFuntions"
 import RoomSearchResults from "./RoomSearchResult"
 import RoomCardSkeleton from "./RoomCardSkeleton"
@@ -34,14 +34,14 @@ const RoomSearch = () => {
 
 	const handleSearch = async (e) => {
 		e.preventDefault()
-		const checkInMoment = moment(searchQuery.checkInDate, "YYYY-MM-DD", true)
-		const checkOutMoment = moment(searchQuery.checkOutDate, "YYYY-MM-DD", true)
+		const checkInMoment = dayjs(searchQuery.checkInDate, "YYYY-MM-DD", true)
+		const checkOutMoment = dayjs(searchQuery.checkOutDate, "YYYY-MM-DD", true)
 
 		if (!checkInMoment.isValid() || !checkOutMoment.isValid()) {
 			setErrorMessage("Please enter valid check-in and check-out dates.")
 			return
 		}
-		if (checkInMoment.isBefore(moment().startOf("day"))) {
+		if (checkInMoment.isBefore(dayjs().startOf("day"))) {
 			setErrorMessage("Check-in date cannot be in the past.")
 			return
 		}
@@ -86,7 +86,7 @@ const RoomSearch = () => {
 		setErrorMessage("")
 	}
 
-	const todayStr = moment().format("YYYY-MM-DD")
+	const todayStr = dayjs().format("YYYY-MM-DD")
 
 	return (
 		<Container className="hero-search-wrapper">

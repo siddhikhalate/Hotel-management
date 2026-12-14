@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import moment from "moment"
+import dayjs from "../utils/dayjsConfig"
 import {
 	FaBed,
 	FaCalendarCheck,
@@ -268,8 +268,8 @@ const Admin = () => {
 																</td>
 																<td>{booking.room?.roomType || "-"}</td>
 																<td className="small">
-																	{moment(booking.checkInDate).format("DD MMM")} &ndash;{" "}
-																	{moment(booking.checkOutDate).format("DD MMM YY")}
+																	{dayjs(booking.checkInDate).format("DD MMM")} &ndash;{" "}
+																	{dayjs(booking.checkOutDate).format("DD MMM YY")}
 																</td>
 																<td className="text-end fw-semibold small">
 																	{booking.bookingConfirmationCode}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react"
-import moment from "moment"
+import dayjs from "../utils/dayjsConfig"
 import { Col, Form, FormControl, Row } from "react-bootstrap"
 import { bookRoom, getRoomById } from "../utils/ApiFuntions"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
@@ -46,8 +46,8 @@ const BookingForm = () => {
 	}, [roomId])
 
 	const calculateEstimate = () => {
-		const checkInDate = moment(booking.checkInDate, "YYYY-MM-DD", true)
-		const checkOutDate = moment(booking.checkOutDate, "YYYY-MM-DD", true)
+		const checkInDate = dayjs(booking.checkInDate, "YYYY-MM-DD", true)
+		const checkOutDate = dayjs(booking.checkOutDate, "YYYY-MM-DD", true)
 		if (!checkInDate.isValid() || !checkOutDate.isValid()) {
 			return { nights: 0, subtotal: 0, gstRatePercent: 5, gstAmount: 0, total: 0 }
 		}
@@ -80,13 +80,13 @@ const BookingForm = () => {
 	}
 
 	const isCheckOutDateValid = () => {
-		const checkIn = moment(booking.checkInDate, "YYYY-MM-DD", true)
-		const checkOut = moment(booking.checkOutDate, "YYYY-MM-DD", true)
+		const checkIn = dayjs(booking.checkInDate, "YYYY-MM-DD", true)
+		const checkOut = dayjs(booking.checkOutDate, "YYYY-MM-DD", true)
 		if (!checkIn.isValid() || !checkOut.isValid()) {
 			setErrorMessage("Please select valid check-in and check-out dates.")
 			return false
 		}
-		if (checkIn.isBefore(moment().startOf("day"))) {
+		if (checkIn.isBefore(dayjs().startOf("day"))) {
 			setErrorMessage("Check-in date cannot be in the past.")
 			return false
 		}
@@ -124,7 +124,7 @@ const BookingForm = () => {
 		}
 	}
 
-	const todayStr = moment().format("YYYY-MM-DD")
+	const todayStr = dayjs().format("YYYY-MM-DD")
 	const estimate = calculateEstimate()
 
 	return (
