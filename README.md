@@ -72,7 +72,7 @@ A production-grade full-stack Hotel Room Reservation & Management platform built
 | **Backend** | Java 17, Spring Boot 3.2.5, Spring Security 6, JJWT 0.11.5, Spring Data JPA, Hibernate 6, Flyway 9.22.3, Bean Validation, Springdoc OpenAPI 2.5.0, Actuator |
 | **Database** | PostgreSQL 16 (Local / Neon Cloud), H2 (in-memory PostgreSQL mode for automated tests) |
 | **Media Storage** | Cloudinary (URL-based room uploads) + Unsplash curated local/CDN assets (`<= 300 KB`) |
-| **Frontend** | React 18, Vite 4.4.5, React Router 6, Bootstrap 5.3, React-Bootstrap, Axios, Moment.js, React Icons |
+| **Frontend** | React 18, Vite 4.4.5, React Router 6, Bootstrap 5.3, React-Bootstrap, Axios, Day.js, React Icons |
 | **Testing & CI** | JUnit 5, Mockito, MockMvc, Spring Security Test, Vitest 1.6, React Testing Library, GitHub Actions |
 | **Deployment** | Docker (multi-stage build), Render (Backend), Neon (PostgreSQL 16), Vercel (Frontend SPA) |
 
@@ -170,7 +170,7 @@ erDiagram
 | **Bookings** | `GET` | `/bookings/admin/stats` | `ROLE_ADMIN` | Total revenue, occupancy `%` today, active/upcoming count, category breakdown |
 | **Users** | `GET` | `/users/{email}` | Owner / Admin | Fetch sanitized `UserResponse` |
 | **Users** | `GET` | `/users/all` | `ROLE_ADMIN` | List all users (`UserResponse`) |
-| **Users** | `DELETE` | `/users/delete/{userId}` | Owner / Admin | Delete user by email |
+| **Users** | `DELETE` | `/users/delete/{email}` | Owner / Admin | Delete user by email |
 | **Roles** | `GET/POST/DELETE` | `/api/roles/**` | `ROLE_ADMIN` | List, create, delete, assign, or remove user roles |
 | **Ops** | `GET` | `/actuator/health` | Public | Liveness & readiness health probe |
 | **Docs** | `GET` | `/swagger-ui.html` | Public | Interactive OpenAPI 3 documentation |

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import moment from "moment"
+import dayjs from "../utils/dayjsConfig"
 import {
 	FaCalendarAlt,
 	FaCheckCircle,
@@ -19,9 +19,9 @@ import RoomImage from "../common/RoomImage"
 import { calculateGstEstimate, findRoomCatalogEntry, formatINR, getRoomImages } from "../../data/roomImages"
 
 const getStayStatus = (checkInDate, checkOutDate) => {
-	const today = moment().startOf("day")
-	const checkIn = moment(checkInDate, "YYYY-MM-DD").startOf("day")
-	const checkOut = moment(checkOutDate, "YYYY-MM-DD").startOf("day")
+	const today = dayjs().startOf("day")
+	const checkIn = dayjs(checkInDate, "YYYY-MM-DD").startOf("day")
+	const checkOut = dayjs(checkOutDate, "YYYY-MM-DD").startOf("day")
 
 	if (!checkIn.isValid() || !checkOut.isValid()) {
 		return { label: "Reserved", badgeClass: "text-bg-secondary", isPast: false }
@@ -195,8 +195,8 @@ const MyBookings = () => {
 							const gallery = getRoomImages(room)
 							const media = { primary: gallery[0], catalogEntry: findRoomCatalogEntry(room) }
 							const nights = Math.max(
-								moment(booking.checkOutDate, "YYYY-MM-DD").diff(
-									moment(booking.checkInDate, "YYYY-MM-DD"),
+								dayjs(booking.checkOutDate, "YYYY-MM-DD").diff(
+									dayjs(booking.checkInDate, "YYYY-MM-DD"),
 									"days"
 								),
 								1
@@ -248,8 +248,8 @@ const MyBookings = () => {
 														<FaCalendarAlt style={{ color: "var(--color-gold)" }} />
 														<div>
 															<div className="fw-semibold text-dark">
-																{moment(booking.checkInDate).format("DD MMM YYYY")} &rarr;{" "}
-																{moment(booking.checkOutDate).format("DD MMM YYYY")}
+																{dayjs(booking.checkInDate).format("DD MMM YYYY")} &rarr;{" "}
+																{dayjs(booking.checkOutDate).format("DD MMM YYYY")}
 															</div>
 															<div>
 																{nights} {nights === 1 ? "night" : "nights"}

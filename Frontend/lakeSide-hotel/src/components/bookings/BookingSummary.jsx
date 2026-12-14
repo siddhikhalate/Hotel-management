@@ -1,11 +1,11 @@
 import React, { useState } from "react"
-import moment from "moment"
+import dayjs from "../utils/dayjsConfig"
 import { Button } from "react-bootstrap"
 import { formatINR } from "../../data/roomImages"
 
 const BookingSummary = ({ booking, payment, estimate = null, isFormValid, onConfirm }) => {
-	const checkInDate = moment(booking.checkInDate, "YYYY-MM-DD", true)
-	const checkOutDate = moment(booking.checkOutDate, "YYYY-MM-DD", true)
+	const checkInDate = dayjs(booking.checkInDate, "YYYY-MM-DD", true)
+	const checkOutDate = dayjs(booking.checkOutDate, "YYYY-MM-DD", true)
 	const numberOfDays = checkOutDate.diff(checkInDate, "days")
 	const [isProcessingPayment, setIsProcessingPayment] = useState(false)
 

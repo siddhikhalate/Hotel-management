@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import moment from "moment"
+import dayjs from "../utils/dayjsConfig"
 import { cancelBooking, getBookingByConfirmationCode } from "../utils/ApiFuntions"
 
 const emptyBookingInfo = {
@@ -99,11 +99,11 @@ const FindBooking = () => {
 						<p>Room Type: {bookingInfo.room?.roomType}</p>
 						<p>
 							Check-in Date:{" "}
-							{moment(bookingInfo.checkInDate, "YYYY-MM-DD").format("MMM Do, YYYY")}
+							{dayjs(bookingInfo.checkInDate, "YYYY-MM-DD").format("MMM Do, YYYY")}
 						</p>
 						<p>
 							Check-out Date:{" "}
-							{moment(bookingInfo.checkOutDate, "YYYY-MM-DD").format("MMM Do, YYYY")}
+							{dayjs(bookingInfo.checkOutDate, "YYYY-MM-DD").format("MMM Do, YYYY")}
 						</p>
 						<p>Full Name: {bookingInfo.guestFullName}</p>
 						<p>Email Address: {bookingInfo.guestEmail}</p>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import moment from "moment"
+import dayjs from "../utils/dayjsConfig"
 import {
 	FaEnvelope,
 	FaIdBadge,
@@ -223,12 +223,12 @@ const Profile = () => {
 											</thead>
 											<tbody>
 												{bookings.map((booking) => {
-													const isCompleted = moment(booking.checkOutDate, "YYYY-MM-DD").isSameOrBefore(
-														moment().startOf("day")
+													const isCompleted = dayjs(booking.checkOutDate, "YYYY-MM-DD").isSameOrBefore(
+														dayjs().startOf("day")
 													)
 													const isCheckedIn =
-														moment(booking.checkInDate, "YYYY-MM-DD").isSameOrBefore(
-															moment().startOf("day")
+														dayjs(booking.checkInDate, "YYYY-MM-DD").isSameOrBefore(
+															dayjs().startOf("day")
 														) && !isCompleted
 													const statusLabel = isCompleted
 														? "Completed"
@@ -245,8 +245,8 @@ const Profile = () => {
 																</div>
 																<div className="small text-muted">{booking.room?.roomType}</div>
 															</td>
-															<td>{moment(booking.checkInDate).format("DD MMM YYYY")}</td>
-															<td>{moment(booking.checkOutDate).format("DD MMM YYYY")}</td>
+															<td>{dayjs(booking.checkInDate).format("DD MMM YYYY")}</td>
+															<td>{dayjs(booking.checkOutDate).format("DD MMM YYYY")}</td>
 															<td>
 																<span
 																	className={`badge ${

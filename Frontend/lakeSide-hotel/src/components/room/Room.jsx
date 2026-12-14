@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react"
-import moment from "moment"
+import dayjs from "../utils/dayjsConfig"
 import { Col, Container, Form, Row } from "react-bootstrap"
 import { FaFilter, FaRedoAlt, FaSearch } from "react-icons/fa"
 import RoomCard from "./RoomCard"
@@ -41,7 +41,7 @@ const Room = () => {
 	const [isLoading, setIsLoading] = useState(true)
 	const [error, setError] = useState("")
 
-	const todayStr = moment().format("YYYY-MM-DD")
+	const todayStr = dayjs().format("YYYY-MM-DD")
 
 	useEffect(() => {
 		getRoomTypes()
@@ -64,7 +64,7 @@ const Room = () => {
 		if (
 			checkInDate &&
 			checkOutDate &&
-			!moment(checkOutDate, "YYYY-MM-DD").isAfter(moment(checkInDate, "YYYY-MM-DD"))
+			!dayjs(checkOutDate, "YYYY-MM-DD").isAfter(dayjs(checkInDate, "YYYY-MM-DD"))
 		) {
 			setError("Check-out date must be after check-in date.")
 			setIsLoading(false)

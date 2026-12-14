@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react"
-import moment from "moment"
+import dayjs from "../utils/dayjsConfig"
 import { Col, Container, Form, Row } from "react-bootstrap"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import {
@@ -66,8 +66,8 @@ const RoomDetails = () => {
 	const location = useLocation()
 	const navigate = useNavigate()
 
-	const defaultCheckIn = location.state?.checkInDate || moment().add(1, "days").format("YYYY-MM-DD")
-	const defaultCheckOut = location.state?.checkOutDate || moment().add(2, "days").format("YYYY-MM-DD")
+	const defaultCheckIn = location.state?.checkInDate || dayjs().add(1, "days").format("YYYY-MM-DD")
+	const defaultCheckOut = location.state?.checkOutDate || dayjs().add(2, "days").format("YYYY-MM-DD")
 
 	const [room, setRoom] = useState(null)
 	const [isLoading, setIsLoading] = useState(true)
@@ -142,9 +142,9 @@ const RoomDetails = () => {
 			? room.amenities
 			: catalogEntry?.amenities || DEFAULT_AMENITIES
 
-	const todayStr = moment().format("YYYY-MM-DD")
-	const checkInMoment = moment(checkInDate, "YYYY-MM-DD", true)
-	const checkOutMoment = moment(checkOutDate, "YYYY-MM-DD", true)
+	const todayStr = dayjs().format("YYYY-MM-DD")
+	const checkInMoment = dayjs(checkInDate, "YYYY-MM-DD", true)
+	const checkOutMoment = dayjs(checkOutDate, "YYYY-MM-DD", true)
 	const rawNights =
 		checkInMoment.isValid() && checkOutMoment.isValid()
 			? checkOutMoment.diff(checkInMoment, "days")
@@ -158,7 +158,7 @@ const RoomDetails = () => {
 	let calculatorError = ""
 	if (!checkInMoment.isValid() || !checkOutMoment.isValid()) {
 		calculatorError = "Please choose valid check-in and check-out dates."
-	} else if (checkInMoment.isBefore(moment().startOf("day"))) {
+	} else if (checkInMoment.isBefore(dayjs().startOf("day"))) {
 		calculatorError = "Check-in date cannot be in the past."
 	} else if (rawNights <= 0) {
 		calculatorError = "Check-out date must be after check-in date."
